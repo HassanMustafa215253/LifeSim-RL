@@ -49,6 +49,7 @@ static void usage(const char *a) {
            "  --time-limit S     stop cleanly after S wall seconds\n"
            "  --migrate-every T  MPI island model: every T ticks each rank sends --migrate-k K creatures (default 4)\n"
            "                     to the next rank in a ring (0 = independent replicates, the default)\n"
+           "  --no-migration     same as --migrate-every 0 (the default)\n"
            "  --profile          print where the time goes per tick phase (parallel vs serial) at the end\n"
            "  --view             live viewer (build with make view / make mpiview)\n"
            "  --quiet\n"
@@ -172,6 +173,7 @@ int main(int argc, char **argv) {
         const char *k = argv[a]; const char *v = (a + 1 < argc) ? argv[a + 1] : NULL;
         if (!strcmp(k, "--quiet")) { quiet = 1; continue; }
         if (!strcmp(k, "--profile")) { want_profile = 1; continue; }
+        if (!strcmp(k, "--no-migration")) { P.migrate_every = 0; continue; }   /* the default; kept so old commands work */
         if (!strcmp(k, "--view")) { want_view = 1; continue; }
         if (!strcmp(k, "--record")) { want_record = 1; continue; }
         if (!strcmp(k, "--help") || !strcmp(k, "-h")) { if (!rank) usage(argv[0]); goto done; }

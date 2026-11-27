@@ -33,7 +33,9 @@ static inline void rec_step(Rec *r, const World *w) {
             sp[s] += g[G_SPEED]; se[s] += g[G_SENSE]; en[s] += w->energy[i]; n[s]++;
         }
         for (int p = 0; p < w->P.n_plants; p++) plants += w->p_alive[p];
-        for (int s = 0; s < 2; s++) if (n[s]) { sp[s] /= n[s]; se[s] /= n[s]; en[s] /= n[s]; }
+        /* an extinct species has no mean: write nan (a gap in the showcase charts), not 0 (a fake "gene collapse") */
+        for (int s = 0; s < 2; s++)
+            if (n[s]) { sp[s] /= n[s]; se[s] /= n[s]; en[s] /= n[s]; } else sp[s] = se[s] = en[s] = NAN;
         fprintf(r->s, "%ld,%ld,%ld,%d,%g,%g,%g,%g,%g,%g\n", t, n[RABBIT], n[FOX], plants,
                 sp[RABBIT], sp[FOX], se[RABBIT], se[FOX], en[RABBIT], en[FOX]);
         fflush(r->s);

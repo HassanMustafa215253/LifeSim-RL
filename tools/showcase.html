@@ -103,6 +103,16 @@
       .full {
         grid-column: 1/-1;
       }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
       #cap {
         font-weight: 600;
         margin-top: 6px;
@@ -190,10 +200,33 @@
           </p>
         </div>
       </div>
+      <div class="card full" id="perfcard" hidden>
+        <h2>5. How it runs in parallel (measured on this laptop)</h2>
+        <ul id="pfind" style="margin: 0 0 10px; padding-left: 18px"></ul>
+        <div class="two">
+          <div>
+            <canvas id="c4" width="640" height="260"></canvas>
+            <p class="note">
+              <b>OpenMP, one world:</b> the animals of one world are split over
+              p threads (shared memory). Dashed = perfect speedup. The gap to it
+              is the serial part (Amdahl's law) plus slower efficiency cores.
+            </p>
+          </div>
+          <div>
+            <canvas id="c5" width="640" height="260"></canvas>
+            <p class="note">
+              <b>MPI, several worlds:</b> each MPI process runs its own world
+              (distributed memory, its own seed). Bars = total simulation work
+              per second, relative to one process.
+            </p>
+          </div>
+        </div>
+      </div>
     </main>
     <div class="note" style="padding: 0 20px 20px">
       Load your own run: drop <b>series_rankN.csv</b> and
-      <b>frames_rankN.txt</b> onto this page (or
+      <b>frames_rankN.txt</b> (and optionally <b>bench/threads.csv</b>,
+      <b>bench/mpi.csv</b> for the parallel-performance card) onto this page (or
       <input type="file" id="fi" multiple />). Without files, a synthetic demo
       is shown.
     </div>
@@ -206,16 +239,51 @@
         cur = 0,
         play = false,
         last = 0,
-        mx = {};
-      function parseSeries(t) {
-        const L = t.trim().split("\n"),
-          h = L[0].split(",");
-        S = L.slice(1).map((l) => {
-          const v = l.split(",").map(Number),
+        mx = {},
+        B = { threads: [], mpi: [], hybrid: [] };
+      const fin = (v) => Number.isFinite(v);
+      /* largest finite value of column k (NaN = species extinct, no mean) */
+      const fmax = (k) =>
+        S.reduce((m, d) => (fin(d[k]) && d[k] > m ? d[k] : m), -Infinity);
+      function csv(t) {
+        const L = t.trim().split(/\r?\n/),
+          h = L[0].split(",").map((s) => s.trim());
+        return L.slice(1).map((l) => {
+          const v = l.split(","),
             o = {};
-          h.forEach((k, i) => (o[k] = v[i]));
+          h.forEach((k, i) => {
+            const s = (v[i] || "").trim(),
+              x = Number(s); /* numbers; "nan"/"-nan"/empty -> NaN; words stay text */
+            o[k] = s === "" || /^-?nan/i.test(s) ? NaN : isNaN(x) ? s : x;
+          });
           return o;
         });
+      }
+      function parseSeries(t) {
+        S = csv(t);
+        /* a species with nobody alive has no average gene: show a gap, not a drop to 0
+           (older recordings wrote 0 there, which looked like a "gene collapse") */
+        S.forEach((d) =>
+          Object.keys(d).forEach((k) => {
+            if (k.startsWith("r_") && d.rabbits <= 0) d[k] = NaN;
+            if (k.startsWith("f_") && d.foxes <= 0) d[k] = NaN;
+          }),
+        );
+      }
+      /* [[from, to], ...] tick ranges in which column k (a population) is zero */
+      function gaps(k) {
+        const G = [];
+        let a = null;
+        S.forEach((d) => {
+          if (d[k] <= 0) {
+            if (a === null) a = d.tick;
+          } else if (a !== null) {
+            G.push([a, d.tick]);
+            a = null;
+          }
+        });
+        if (a !== null) G.push([a, null]);
+        return G;
       }
       function parseFrames(t) {
         const L = t.trim().split("\n"),
@@ -330,23 +398,45 @@
           hi = -1e9;
           ser.forEach(([k]) =>
             S.forEach((d) => {
+              if (!fin(d[k])) return;
               lo = Math.min(lo, d[k]);
               hi = Math.max(hi, d[k]);
             }),
           );
+          if (hi < lo) (lo = 0), (hi = 1);
           if (hi == lo) hi = lo + 1;
         }
+        /* shaded bands where a species is extinct, so a gap or a flat zero is explained on the chart itself */
+        g.font = "11px system-ui";
+        [
+          ["rabbits", "90,160,255", "no rabbits"],
+          ["foxes", "255,138,42", "no foxes"],
+        ].forEach(([k, col, lab]) =>
+          gaps(k).forEach(([a, b]) => {
+            const xa = X(a),
+              xb = X(b === null ? x1 : b);
+            g.fillStyle = "rgba(" + col + ",0.12)";
+            g.fillRect(xa, 20, Math.max(2, xb - xa), h - 38);
+            if (xb - xa > 60) {
+              g.fillStyle = "rgba(" + col + ",0.95)";
+              g.fillText(lab, xa + 4, h - 22);
+            }
+          }),
+        );
         g.font = "13px system-ui";
         ser.forEach(([k, col, lab], i) => {
-          const m = (mx[k] = mx[k] || Math.max(...S.map((d) => d[k])) || 1),
+          const m = (mx[k] = mx[k] || fmax(k) || 1),
             a = shared ? lo : 0,
             b = shared ? hi : m;
           g.strokeStyle = col;
           g.lineWidth = 2;
           g.beginPath();
-          S.forEach((d, j) => {
+          let pen = false; /* lift the pen over NaN (extinct) so the line breaks instead of plunging */
+          S.forEach((d) => {
+            if (!fin(d[k])) return void (pen = false);
             const Y = h - 20 - ((d[k] - a) / (b - a)) * (h - 42);
-            j ? g.lineTo(X(d.tick), Y) : g.moveTo(X(d.tick), Y);
+            pen ? g.lineTo(X(d.tick), Y) : g.moveTo(X(d.tick), Y);
+            pen = true;
           });
           g.stroke();
           g.fillStyle = col;
@@ -380,9 +470,8 @@
           w = c.width,
           h = c.height;
         g.clearRect(0, 0, w, h);
-        const R = (mx.rabbits =
-            mx.rabbits || Math.max(...S.map((d) => d.rabbits))),
-          Fx = (mx.foxes = mx.foxes || Math.max(...S.map((d) => d.foxes)));
+        const R = (mx.rabbits = mx.rabbits || fmax("rabbits") || 1),
+          Fx = (mx.foxes = mx.foxes || fmax("foxes") || 1);
         const P = (d) => [
           30 + (d.rabbits / R) * (w - 45),
           h - 28 - (d.foxes / (Fx || 1)) * (h - 45),
@@ -415,8 +504,6 @@
       }
       function findings() {
         const mxI = (k) => S.reduce((b, d, i) => (d[k] > S[b][k] ? i : b), 0),
-          ex = (k) => S.find((d) => d[k] <= 0),
-          a = S[0],
           z = S[S.length - 1],
           pc = (u, v) => (((v - u) / u) * 100).toFixed(1),
           U = [];
@@ -433,21 +520,51 @@
             S[mxI("foxes")].tick +
             ").",
         );
-        const er = ex("rabbits"),
-          ef = ex("foxes");
-        U.push(
-          er || ef
-            ? "Extinction: " +
-                (er ? "rabbits at tick " + er.tick + ". " : "") +
-                (ef ? "foxes at tick " + ef.tick + "." : "")
-            : "<b>Both species survived the whole run</b> (no extinction).",
+        /* every extinction episode, and whether the species came back (only possible through MPI migration) */
+        const ext = [];
+        [
+          ["rabbits", "Rabbits"],
+          ["foxes", "Foxes"],
+        ].forEach(([k, name]) =>
+          gaps(k).forEach(([t0, t1]) =>
+            ext.push(
+              name +
+                " died out at tick <b>" +
+                t0 +
+                "</b>" +
+                (t1 === null
+                  ? " and never came back."
+                  : " and <b>came back at tick " +
+                    t1 +
+                    "</b>: migrants from a neighbouring world (MPI island) re-colonised it."),
+            ),
+          ),
         );
         U.push(
-          "Evolution: rabbit speed gene changed <b>" +
-            pc(a.r_speed, z.r_speed) +
-            "%</b>, fox speed gene <b>" +
-            pc(a.f_speed, z.f_speed) +
-            "%</b> from start to end.",
+          ext.length
+            ? "Extinction: " + ext.join(" ")
+            : "<b>Both species survived the whole run</b> (no extinction).",
+        );
+        /* gene change between the first and last moment the species was alive */
+        const chg = (k, name) => {
+          const v = S.filter((d) => fin(d[k]) && d[k] > 0);
+          if (v.length < 2) return name + " speed gene: not enough data";
+          const u = v[0],
+            w = v[v.length - 1];
+          return (
+            name +
+            " speed gene changed <b>" +
+            pc(u[k], w[k]) +
+            "%</b> (" +
+            u[k].toFixed(2) +
+            " → " +
+            w[k].toFixed(2) +
+            (w.tick < z.tick ? ", up to tick " + w.tick + " when the last one died" : "") +
+            ")"
+          );
+        };
+        U.push(
+          "Evolution: " + chg("r_speed", "rabbit") + "; " + chg("f_speed", "fox") + ".",
         );
         let pk = 0;
         for (let i = 1; i < S.length - 1; i++)
@@ -458,9 +575,118 @@
           )
             pk++;
         U.push(
-          "About <b>" + pk + "</b> prey boom-and-bust cycles are visible.",
+          pk
+            ? "About <b>" + pk + "</b> prey boom-and-bust cycles are visible."
+            : "No clear boom-and-bust cycles: the rabbits settled at a fairly steady level (limited by grass, not by foxes).",
         );
         $("find").innerHTML = U.map((u) => "<li>" + u + "</li>").join("");
+      }
+      /* small x/y chart for the performance card: measured points (line or bars) + dashed "perfect" y = x */
+      function xy(id, pts, xl, yl, bars) {
+        const c = $(id),
+          g = c.getContext("2d"),
+          w = c.width,
+          h = c.height,
+          L = 44,
+          R = 14,
+          T = 26,
+          Bm = 34;
+        g.clearRect(0, 0, w, h);
+        const xs = pts.map((p) => p[0]),
+          xmin = Math.min(...xs),
+          xmax = Math.max(...xs),
+          ymax = Math.ceil(Math.max(xmax, ...pts.map((p) => p[1]))),
+          pad = 24,
+          X = (x) => L + pad + ((x - xmin) / (xmax - xmin || 1)) * (w - L - R - 2 * pad),
+          Y = (y) => h - Bm - (y / ymax) * (h - T - Bm);
+        g.font = "12px system-ui";
+        g.strokeStyle = "#2a3240";
+        g.fillStyle = "#9aa4b5";
+        g.lineWidth = 1;
+        for (let y = 0; y <= ymax; y += ymax > 8 ? 2 : 1) {
+          g.beginPath();
+          g.moveTo(L, Y(y));
+          g.lineTo(w - R, Y(y));
+          g.stroke();
+          g.fillText(y + "×", 8, Y(y) + 4);
+        }
+        xs.forEach((x) => g.fillText(String(x), X(x) - 4, h - Bm + 16));
+        g.fillText(xl, w / 2 - 30, h - 4);
+        g.fillText(yl, L, 14);
+        g.setLineDash([5, 4]);
+        g.strokeStyle = "#9aa4b5";
+        g.beginPath();
+        g.moveTo(X(xs[0]), Y(xs[0]));
+        g.lineTo(X(xmax), Y(xmax));
+        g.stroke();
+        g.setLineDash([]);
+        g.fillText("perfect", X(xmax) - 50, Y(xmax) + 16);
+        if (bars) {
+          const bw = Math.min(46, ((w - L - R) / xmax) * 0.6);
+          pts.forEach(([x, y]) => {
+            g.fillStyle = "#5aa0ff";
+            g.fillRect(X(x) - bw / 2, Y(y), bw, Y(0) - Y(y));
+            g.fillStyle = "#e6e9ef";
+            g.fillText(y.toFixed(1) + "×", X(x) - 12, Y(y) - 5);
+          });
+        } else {
+          g.strokeStyle = "#5aa0ff";
+          g.lineWidth = 2.5;
+          g.beginPath();
+          pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+          g.stroke();
+          pts.forEach(([x, y]) => {
+            g.fillStyle = "#5aa0ff";
+            g.beginPath();
+            g.arc(X(x), Y(y), 5, 0, 7);
+            g.fill();
+            g.fillStyle = "#e6e9ef";
+            g.fillText(y.toFixed(1) + "×", X(x) - 12, Y(y) - 9);
+          });
+        }
+      }
+      function perf() {
+        const T = B.threads.filter((d) => fin(d.threads) && fin(d.speedup)),
+          M = B.mpi.filter((d) => fin(d.ranks) && fin(d.throughput_speedup)),
+          H = B.hybrid.filter((d) => fin(d.ranks) && fin(d.updates_per_s));
+        $("perfcard").hidden = !(T.length || M.length);
+        if (!T.length && !M.length) return;
+        const U = [];
+        if (T.length) {
+          const b = T.reduce((m, d) => (d.speedup > m.speedup ? d : m), T[0]),
+            e = T[T.length - 1];
+          U.push(
+            "One world on <b>" + b.threads + " threads</b> runs <b>" + b.speedup.toFixed(1) +
+              "× faster</b> than on one thread (" + T[0].wall_s.toFixed(1) + " s → " +
+              b.wall_s.toFixed(1) + " s for the same run).",
+          );
+          if (e.threads > b.threads)
+            U.push(
+              "More threads than that is slower again (" + e.speedup.toFixed(1) + "× at " + e.threads +
+                "): the extra threads share cores (hyper-threading), and every thread waits for the slowest one at each step.",
+            );
+          if (T.every((d) => d.identical === "yes"))
+            U.push(
+              "The result is <b>bit-for-bit identical for every thread count</b>: parallel steps only change each animal's own data, and everything that two animals compete for (food, prey, mates) is settled serially in a fixed order.",
+            );
+        }
+        if (M.length) {
+          const b = M.reduce((m, d) => (d.throughput_speedup > m.throughput_speedup ? d : m), M[0]);
+          U.push(
+            "<b>" + b.ranks + " MPI processes</b>, one world each, do <b>" + b.throughput_speedup.toFixed(1) +
+              "×</b> the simulation work per second of one process.",
+          );
+        }
+        if (H.length) {
+          const b = H.reduce((m, d) => (d.updates_per_s > m.updates_per_s ? d : m), H[0]);
+          U.push(
+            "Best split of all cores: <b>" + b.ranks + " processes × " + b.threads + " threads</b> (" +
+              (b.updates_per_s / 1e6).toFixed(2) + " million animal-updates per second).",
+          );
+        }
+        $("pfind").innerHTML = U.map((u) => "<li>" + u + "</li>").join("");
+        if (T.length) xy("c4", T.map((d) => [d.threads, d.speedup]), "threads (one world)", "speedup", false);
+        if (M.length) xy("c5", M.map((d) => [d.ranks, d.throughput_speedup]), "MPI processes (one world each)", "work per second vs 1 process", true);
       }
       function draw() {
         const c = $("map"),
@@ -603,10 +829,14 @@
         [...fl].forEach((f) => {
           const r = new FileReader();
           r.onload = () => {
-            /frames/i.test(f.name)
-              ? parseFrames(r.result)
-              : parseSeries(r.result);
-            if (--n == 0) load();
+            const b = /(threads|mpi|hybrid)\.csv$/i.exec(f.name);
+            if (b) B[b[1].toLowerCase()] = csv(r.result);
+            else if (/frames/i.test(f.name)) parseFrames(r.result);
+            else parseSeries(r.result);
+            if (--n == 0) {
+              perf();
+              load();
+            }
           };
           r.readAsText(f);
         });
@@ -620,7 +850,9 @@
       if (window.EMBED) {
         parseSeries(EMBED.s);
         parseFrames(EMBED.f);
+        Object.keys(EMBED.b || {}).forEach((k) => (B[k] = csv(EMBED.b[k])));
       } else demo();
+      perf();
       load();
       requestAnimationFrame(tick);
     </script>

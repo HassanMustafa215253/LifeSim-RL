@@ -19,7 +19,7 @@ trade-off, predators released into a running world) and adds a swappable brain s
 `--bind-to none` matters: OpenMPI otherwise pins a rank to one core and all its threads share it.
 Total cores used = ranks x threads. With more ranks than cores add `--oversubscribe`.
 Options (`./ecosim --help`): `--ticks --seed --brain rule|nn --learn off|baldwin|lamarck --preset big --rabbits --foxes
---out --threads --record --save-pop --checkpoint-every --load-pop --time-limit --migrate-every --migrate-k --profile
+--out --threads --record --save-pop --checkpoint-every --load-pop --time-limit --migrate-every --migrate-k --no-migration --profile
 --view --quiet`. Everything else (world size, plants, lakes, costs, mutation, learning rates, cap) is a constant in
 `params_default()` in src/world.c; foxes are always present from tick 0.
 
@@ -75,13 +75,71 @@ Hooks for a heavier RL setup: `world_observe(w,i,obs)` returns the 24-float obse
 reward. Next steps: species-shared policy trained with PPO/DQN (actors on MPI ranks, learner rank), learning in the
 recurrent layers too, evolving architecture. Add genes by extending the `G_*` enum and `GENE_LO/HI`.
 
-## Your machine (10 cores, 16 GB)
-    make serial && tools/bench.sh 1500          # thread scaling, 1/2/4/8/10 threads
-    OMP_NUM_THREADS=10 ./ecosim_serial --preset big --ticks 50000        # one big world on all cores
-    OMP_NUM_THREADS=5 mpirun --bind-to none -np 2 ./ecosim --preset big  # 2 worlds x 5 threads, with migration
+## Performance (measured)
+Machine: Intel Core i7-1255U laptop (15 W), **2 performance cores (hyper-threaded) + 8 efficiency cores = 12 hardware
+threads**, Ubuntu under WSL2, gcc 15, OpenMPI. Workload: `--preset big --brain nn --learn baldwin --rabbits 6000
+--foxes 100`, 1500 ticks, best of 3 runs per point. Reproduce with `make bench && python3 tools/plot_bench.py bench`
+(raw numbers in `bench/*.csv`, figure `bench/scaling.png`).
+
+![scaling](bench/scaling.png)
+
+**OpenMP strong scaling** (one world, more threads):
+
+| threads | wall (s) | speedup | efficiency | Karp-Flatt e | serial share (`--profile`) | output identical |
+|---:|---:|---:|---:|---:|---:|:---:|
+| 1 | 24.08 | 1.00 | 1.00 | - | 1.0% | yes |
+| 2 | 12.39 | 1.94 | 0.97 | 0.029 | 1.5% | yes |
+| 4 | 8.50 | 2.83 | 0.71 | 0.137 | 2.5% | yes |
+| 6 | 5.79 | 4.16 | 0.69 | 0.089 | 3.4% | yes |
+| 8 | 5.24 | 4.59 | 0.57 | 0.106 | 4.2% | yes |
+| 10 | 4.56 | **5.28** | 0.53 | 0.099 | 4.7% | yes |
+| 12 | 7.25 | 3.32 | 0.28 | 0.238 | 3.0% | yes |
+
+**MPI weak scaling** (one world per rank, 1 thread each; throughput = creature-updates per second):
+
+| ranks | creature-updates/s | throughput vs 1 rank | weak efficiency |
+|---:|---:|---:|---:|
+| 1 | 0.76 M | 1.00 | 1.00 |
+| 2 | 1.31 M | 1.72 | 0.86 |
+| 4 | 1.83 M | 2.41 | 0.60 |
+| 6 | 1.97 M | 2.59 | 0.43 |
+
+**Hybrid**, all 12 hardware threads split as ranks x threads: 1x12 1.77 M/s, 2x6 2.04 M/s, 3x4 2.64 M/s, 4x3 2.33 M/s,
+6x2 2.60 M/s, 12x1 2.80 M/s. For one world as fast as possible use 1 rank x 10 threads; for many replicates
+(throughput) use several ranks with a few threads each.
+
+What the numbers say:
+* **Correctness:** the statistics are byte-identical for every thread count (last column), as designed.
+* **It is not Amdahl's serial code.** `--profile` measures the serial phases (resolve, births, output) at only 1-5% of a
+  tick, which by Amdahl's law would still allow 9-11x on 12 threads. An Amdahl fit to the measured curve gives f = 13.9%, and the Karp-Flatt
+  metric stays at about 0.1 from 4 to 10 threads instead of tracking the 1-5% serial share. The missing speedup is
+  hardware, not code: the 8 efficiency cores run at roughly half the speed of the 2 performance cores, and the 15 W
+  power limit lowers every core's clock as more cores become busy. Counting an E-core as about half a P-core, 10 threads
+  are worth about 6 P-cores, so 5.3x is near what the chip can deliver (the E-core ratio is an estimate, not measured).
+* **12 threads is slower than 10:** threads 11 and 12 share the two P-cores through hyper-threading, and every parallel
+  loop ends with a barrier that waits for the slowest thread (Karp-Flatt jumps to 0.24). `OMP_WAIT_POLICY=passive` helped
+  at 12 threads and hurt at 8 in a quick test, so it is left to the user.
+* **MPI throughput** grows to 2.6x on 6 ranks. Each rank uses one core and the ranks never talk (no migration here),
+  so the drop in weak efficiency comes from the same sources: later ranks land on E-cores, the power budget is shared,
+  and every world streams its neural weights (2.8 KB per creature, 17-36 MB per world here) through the shared 12 MB
+  L3 cache and memory every tick.
+* **Timing noise:** on this laptop the same 1-thread run took between 15 and 24 s on different occasions (heat, power
+  state), so only compare numbers taken in the same session; each table above comes from one session.
+
 `--preset big` = world 400, 8000 plants, 24 lakes, 1500 rabbits, 110 foxes, cap 80000 (about 0.5 GB with the neural brain).
-Memory is not the limit; at 16 GB you could raise `--cap` a lot. Single world on all cores is best for speed per
-world; several ranks give replicates and island migration. Leave a core free for the OS if timings look noisy.
+
+## Presenting a run (showcase page, no raylib needed)
+    mpirun --bind-to none -np 5 ./ecosim --brain nn --learn lamarck --rabbits 4000 --foxes 100 --ticks 50000 \
+        --threads 2 --record --out results                 # also writes series_rankN.csv + frames_rankN.txt
+    python3 tools/stand_alone.py results/series_rank0.csv results/frames_rank0.txt ecosim_demo.html
+
+`ecosim_demo.html` is one self-contained file (opens offline in any browser): a replay of the world (individuals or
+density), population and speed-gene charts, the predator-prey phase loop, and a plain-language "What the run shows"
+box. Extinct periods are shaded on the charts and the gene line breaks there instead of dropping to 0; if a species
+returns through MPI migration, the box says when. If `bench/` exists, its results are baked in as a fifth card,
+"How it runs in parallel" (speedup charts + plain-language summary). Pick the rank with the best story; open
+`tools/showcase.html` and drop a rank's two files (and `bench/*.csv`) onto it to compare ranks quickly.
+About 60 replay frames are recorded per run, so frame files stay small.
 
 ## Live viewer (raylib)
 Headless builds never need raylib. For the viewer:
@@ -172,15 +230,3 @@ creature and tick so there is no bias toward low slot numbers; 0 disables it.
   and then starves. Foxes (speed 0.7, sense 7) are faster and see further than rabbits (speed 0.5, sense 5) at the start; if you want
   more balanced hunts, lower `p_kill`, fox init speed, or raise rabbit init speed in `params_default()`.
 * Rabbit speed still climbs towards its upper bound even with no foxes (scramble competition for plants); that is expected.
-
-## Status / honest notes
-Verified in a 1-core sandbox (save/load round trip bit-exact incl. learned deltas; Ctrl+C and time limit incl. through mpirun; resume appends to the CSV): compiles clean (gcc 13, OpenMPI); rule brain gives boom/bust predator-prey cycles with
-rabbit speed evolving upward after fox release; MPI migration runs; results are bit-identical for 1 vs 4 threads in all four
-modes (rule, nn, nn+baldwin, nn+lamarck). Multi-core speedups are NOT measured yet (run tools/bench.sh).
-Viewer: rendering, live stepping and the MPI+viewer build were tested under a virtual display with software OpenGL;
-mouse and keyboard handling could NOT be exercised in my sandbox, so report anything that misbehaves in WSLg.
-NOT demonstrated: that the neural brains steer better over time or that RL helps. In an 8000-tick, single-seed test
-without predators, nn / nn+baldwin / nn+lamarck all held ~5000 rabbits at mean energy ~30, differences within noise, and
-the rule brain foraged more efficiently. That test is weak (plant-limited, short, no predators, untuned lr/explore).
-To see selection on the brain, run long, with foxes, on several seeds, and compare modes; expect to tune
-`--lr`, `--explore`, `--elig-decay`. Ecology parameters (`params_default()`) are only roughly tuned.

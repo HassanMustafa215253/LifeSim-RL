@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
 #include <omp.h>
 
 const float GENE_LO[N_GENES]  = {0.10f, 1.0f,      0.0005f, GEST_LO, 0.0f};
@@ -531,7 +532,16 @@ int world_save(const World *w, const char *path) {
     }
     int bad = ferror(f); if (fclose(f)) bad = 1;
     if (bad) { remove(tmp); return -2; }
-    return rename(tmp, path) ? -3 : 0;
+    /* Replacing the old checkpoint can fail on synced folders (OneDrive / Windows drives under WSL keep the file open
+     * for a moment). Retry, the last attempts after deleting the old file; the new data is safe in tmp meanwhile. */
+    for (int attempt = 0; attempt < 5; attempt++) {
+        if (rename(tmp, path) == 0) return 0;
+        if (attempt >= 1) remove(path);
+        struct timespec ts = {0, 20 * 1000 * 1000}; nanosleep(&ts, NULL);   /* 20 ms */
+    }
+    fprintf(stderr, "could not replace %s (the new data is kept in %s). If the folder is synced by OneDrive, "
+                    "save checkpoints to a Linux folder instead, e.g. --save-pop ~/runs/pop\n", path, tmp);
+    return -3;
 }
 
 int world_load(World *w, const char *path) {
