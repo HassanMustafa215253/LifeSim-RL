@@ -1,0 +1,628 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>EcoSim showcase</title>
+    <style>
+      :root {
+        --bg: #0f1319;
+        --card: #171d27;
+        --tx: #e6e9ef;
+        --mut: #9aa4b5;
+        --rab: #5aa0ff;
+        --fox: #ff8a2a;
+        --gr: #46b95a;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--tx);
+      }
+      header {
+        padding: 14px 22px;
+        background: var(--card);
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--mut);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding: 14px;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .card h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        background: #10151c;
+        border-radius: 6px;
+      }
+      .note {
+        color: var(--mut);
+        font-size: 13px;
+        margin: 6px 0 0;
+      }
+      .leg span {
+        margin-right: 14px;
+        white-space: nowrap;
+      }
+      .dot {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        margin-right: 4px;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+      }
+      button,
+      select {
+        background: #252d3b;
+        color: var(--tx);
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      input[type="range"] {
+        flex: 1;
+        min-width: 140px;
+      }
+      #find li {
+        margin: 5px 0;
+      }
+      .full {
+        grid-column: 1/-1;
+      }
+      #cap {
+        font-weight: 600;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Rabbits, foxes and grass: an ecosystem that evolves</h1>
+      <p>
+        Each animal is an individual agent with its own genes (speed, sensing
+        range) and a brain. Nothing is scripted: the population cycles you see
+        emerge from eating, fleeing, mating and dying.
+      </p>
+    </header>
+    <main>
+      <div class="card">
+        <h2>1. The world, replayed</h2>
+        <canvas id="map" width="640" height="640"></canvas>
+        <div class="leg note">
+          <span
+            ><i class="dot" style="background: var(--rab)"></i>rabbit
+            (prey)</span
+          ><span
+            ><i class="dot" style="background: var(--fox)"></i>fox
+            (predator)</span
+          ><span
+            ><i class="dot" style="background: var(--gr)"></i>grass (greener =
+            more food)</span
+          ><span><i class="dot" style="background: #2a5fa8"></i>lake</span>
+        </div>
+        <div id="cap"></div>
+        <div class="ctl">
+          <button id="pl">&#9654; Play</button
+          ><input id="sc" type="range" min="0" value="0" />
+          <select id="who">
+            <option value="b">Show both</option>
+            <option value="r">Rabbits only</option>
+            <option value="f">Foxes only</option>
+          </select>
+          <select id="mode">
+            <option value="d">Individuals</option>
+            <option value="h">Density (cleaner)</option>
+          </select>
+          <select id="sp">
+            <option>0.5</option>
+            <option selected>1</option>
+            <option>2</option>
+            <option>4</option>
+          </select>
+        </div>
+        <p class="note">
+          Space = play/pause, &larr; &rarr; = step. Use <b>Density</b> if the
+          individuals look crowded.
+        </p>
+      </div>
+      <div style="display: grid; gap: 14px; align-content: start">
+        <div class="card">
+          <h2>What the run shows</h2>
+          <ul id="find" style="margin: 0; padding-left: 18px"></ul>
+        </div>
+        <div class="card">
+          <h2>2. Population over time</h2>
+          <canvas id="c1" width="640" height="230"></canvas>
+          <p class="note">
+            Predator and prey rise and fall in linked waves: more rabbits feed
+            more foxes, more foxes eat the rabbits down, then the foxes starve.
+            The white line follows the replay.
+          </p>
+        </div>
+        <div class="card">
+          <h2>3. Evolution: the average speed gene</h2>
+          <canvas id="c2" width="640" height="230"></canvas>
+          <p class="note">
+            If a line drifts, natural selection is acting: the animals that
+            survive pass on their genes.
+          </p>
+        </div>
+        <div class="card">
+          <h2>4. Predator vs prey (phase plot)</h2>
+          <canvas id="c3" width="640" height="300"></canvas>
+          <p class="note">
+            Each point is a moment in time. Loops mean a stable cycle; the white
+            dot is "now". A path that spirals to the axis is an extinction.
+          </p>
+        </div>
+      </div>
+    </main>
+    <div class="note" style="padding: 0 20px 20px">
+      Load your own run: drop <b>series_rankN.csv</b> and
+      <b>frames_rankN.txt</b> onto this page (or
+      <input type="file" id="fi" multiple />). Without files, a synthetic demo
+      is shown.
+    </div>
+    <script>
+      /*DATA*/
+      const $ = (i) => document.getElementById(i);
+      let S = [],
+        F = [],
+        W = { size: 100, lr: 8, lakes: [] },
+        cur = 0,
+        play = false,
+        last = 0,
+        mx = {};
+      function parseSeries(t) {
+        const L = t.trim().split("\n"),
+          h = L[0].split(",");
+        S = L.slice(1).map((l) => {
+          const v = l.split(",").map(Number),
+            o = {};
+          h.forEach((k, i) => (o[k] = v[i]));
+          return o;
+        });
+      }
+      function parseFrames(t) {
+        const L = t.trim().split("\n"),
+          h = L[0].split(" ");
+        W = { size: +h[1], lr: +h[2], lakes: [] };
+        for (let i = 3; i + 1 < h.length; i += 2)
+          W.lakes.push([+h[i], +h[i + 1]]);
+        const pts = (s) =>
+          (s || "")
+            .split(";")
+            .filter(Boolean)
+            .map((q) => q.split(",").map(Number));
+        F = L.slice(1).map((l) => {
+          const p = l.split("|");
+          return { t: +p[0], g: p[1], r: pts(p[2]), f: pts(p[3]) };
+        });
+      }
+      function demo() {
+        let r = 300,
+          f = 30;
+        S = [];
+        F = [];
+        W = {
+          size: 100,
+          lr: 8,
+          lakes: [
+            [28, 30],
+            [72, 70],
+          ],
+        };
+        for (let t = 0; t <= 20000; t += 50) {
+          r += 0.05 * r * (1 - r / 1000) - 0.0009 * r * f;
+          f += 0.00035 * r * f - 0.03 * f;
+          r = Math.max(r, 3);
+          f = Math.max(f, 2);
+          S.push({
+            tick: t,
+            rabbits: r,
+            foxes: f,
+            plants: 5000,
+            r_speed: 1 + t / 60000 + Math.random() * 0.01,
+            f_speed: 1.2 + t / 90000 + Math.random() * 0.01,
+            r_sense: 8,
+            f_sense: 12,
+            r_energy: 50,
+            f_energy: 60,
+          });
+          if (t % 500 == 0) {
+            const q = (n, c) =>
+              Array.from({ length: Math.round(n) }, () => {
+                const k =
+                  Math.random() < 0.7
+                    ? c[(Math.random() * c.length) | 0]
+                    : null;
+                return k
+                  ? [
+                      k[0] + (Math.random() - 0.5) * 22,
+                      k[1] + (Math.random() - 0.5) * 22,
+                    ]
+                  : [Math.random() * 100, Math.random() * 100];
+              });
+            F.push({
+              t,
+              g: Array.from(
+                { length: 576 },
+                () => (4 + Math.random() * 5) | 0,
+              ).join(""),
+              r: q(r, [
+                [25, 60],
+                [70, 30],
+                [50, 50],
+              ]),
+              f: q(f, [
+                [40, 55],
+                [65, 40],
+              ]),
+            });
+          }
+        }
+      }
+      function load() {
+        if (!S.length || !F.length) {
+          alert("Need both series and frames files");
+          return;
+        }
+        const m = $("sc");
+        m.max = F.length - 1;
+        m.value = cur = 0;
+        mx = {};
+        findings();
+        draw();
+      }
+      function nearest(t) {
+        let b = 0;
+        for (let i = 0; i < S.length; i++)
+          if (Math.abs(S[i].tick - t) < Math.abs(S[b].tick - t)) b = i;
+        return b;
+      }
+      function plot(id, ser, shared) {
+        const c = $(id),
+          g = c.getContext("2d"),
+          w = c.width,
+          h = c.height;
+        g.clearRect(0, 0, w, h);
+        const x0 = S[0].tick,
+          x1 = S[S.length - 1].tick || 1,
+          X = (t) => ((t - x0) / (x1 - x0)) * (w - 14) + 7;
+        let lo = 0,
+          hi = 0;
+        if (shared) {
+          lo = 1e9;
+          hi = -1e9;
+          ser.forEach(([k]) =>
+            S.forEach((d) => {
+              lo = Math.min(lo, d[k]);
+              hi = Math.max(hi, d[k]);
+            }),
+          );
+          if (hi == lo) hi = lo + 1;
+        }
+        g.font = "13px system-ui";
+        ser.forEach(([k, col, lab], i) => {
+          const m = (mx[k] = mx[k] || Math.max(...S.map((d) => d[k])) || 1),
+            a = shared ? lo : 0,
+            b = shared ? hi : m;
+          g.strokeStyle = col;
+          g.lineWidth = 2;
+          g.beginPath();
+          S.forEach((d, j) => {
+            const Y = h - 20 - ((d[k] - a) / (b - a)) * (h - 42);
+            j ? g.lineTo(X(d.tick), Y) : g.moveTo(X(d.tick), Y);
+          });
+          g.stroke();
+          g.fillStyle = col;
+          g.fillText(
+            lab + (shared ? "" : " (peak " + Math.round(m) + ")"),
+            8 + i * 230,
+            14,
+          );
+        });
+        if (shared) {
+          g.fillStyle = "#9aa4b5";
+          g.fillText(
+            "range " + lo.toFixed(2) + " to " + hi.toFixed(2),
+            w - 150,
+            h - 5,
+          );
+        }
+        const cx = X(F[cur].t);
+        g.strokeStyle = "#fffa";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(cx, 20);
+        g.lineTo(cx, h - 16);
+        g.stroke();
+        g.fillStyle = "#9aa4b5";
+        g.fillText("time (ticks) \u2192 " + x1, 8, h - 4);
+      }
+      function phase() {
+        const c = $("c3"),
+          g = c.getContext("2d"),
+          w = c.width,
+          h = c.height;
+        g.clearRect(0, 0, w, h);
+        const R = (mx.rabbits =
+            mx.rabbits || Math.max(...S.map((d) => d.rabbits))),
+          Fx = (mx.foxes = mx.foxes || Math.max(...S.map((d) => d.foxes)));
+        const P = (d) => [
+          30 + (d.rabbits / R) * (w - 45),
+          h - 28 - (d.foxes / (Fx || 1)) * (h - 45),
+        ];
+        S.forEach((d, j) => {
+          if (!j) return;
+          const a = P(S[j - 1]),
+            b = P(d);
+          g.strokeStyle = "hsl(" + (200 - (160 * j) / S.length) + ",80%,60%)";
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(...a);
+          g.lineTo(...b);
+          g.stroke();
+        });
+        const q = P(S[nearest(F[cur].t)]);
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.arc(q[0], q[1], 6, 0, 7);
+        g.fill();
+        g.fillStyle = "#9aa4b5";
+        g.font = "13px system-ui";
+        g.fillText(
+          "rabbits \u2192 (max " + Math.round(R) + ")",
+          w - 170,
+          h - 8,
+        );
+        g.fillText("foxes \u2191 (max " + Math.round(Fx) + ")", 4, 14);
+        g.fillText("blue = early, orange = late", w - 190, 14);
+      }
+      function findings() {
+        const mxI = (k) => S.reduce((b, d, i) => (d[k] > S[b][k] ? i : b), 0),
+          ex = (k) => S.find((d) => d[k] <= 0),
+          a = S[0],
+          z = S[S.length - 1],
+          pc = (u, v) => (((v - u) / u) * 100).toFixed(1),
+          U = [];
+        U.push(
+          "Run length: <b>" +
+            z.tick +
+            "</b> ticks. Rabbit peak <b>" +
+            Math.round(S[mxI("rabbits")].rabbits) +
+            "</b> (tick " +
+            S[mxI("rabbits")].tick +
+            "), fox peak <b>" +
+            Math.round(S[mxI("foxes")].foxes) +
+            "</b> (tick " +
+            S[mxI("foxes")].tick +
+            ").",
+        );
+        const er = ex("rabbits"),
+          ef = ex("foxes");
+        U.push(
+          er || ef
+            ? "Extinction: " +
+                (er ? "rabbits at tick " + er.tick + ". " : "") +
+                (ef ? "foxes at tick " + ef.tick + "." : "")
+            : "<b>Both species survived the whole run</b> (no extinction).",
+        );
+        U.push(
+          "Evolution: rabbit speed gene changed <b>" +
+            pc(a.r_speed, z.r_speed) +
+            "%</b>, fox speed gene <b>" +
+            pc(a.f_speed, z.f_speed) +
+            "%</b> from start to end.",
+        );
+        let pk = 0;
+        for (let i = 1; i < S.length - 1; i++)
+          if (
+            S[i].rabbits > S[i - 1].rabbits * 1.05 &&
+            S[i].rabbits >= S[i + 1].rabbits * 1.05 &&
+            S[i].rabbits > 0.3 * Math.max(...S.map((d) => d.rabbits))
+          )
+            pk++;
+        U.push(
+          "About <b>" + pk + "</b> prey boom-and-bust cycles are visible.",
+        );
+        $("find").innerHTML = U.map((u) => "<li>" + u + "</li>").join("");
+      }
+      function draw() {
+        const c = $("map"),
+          g = c.getContext("2d"),
+          s = c.width / W.size,
+          f = F[cur],
+          who = $("who").value,
+          dens = $("mode").value == "h";
+        g.fillStyle = "#10151c";
+        g.fillRect(0, 0, c.width, c.height);
+        const n = 24,
+          cs = c.width / n;
+        for (let i = 0; i < n * n; i++) {
+          const d = +f.g[i] || 0;
+          g.fillStyle = "rgba(70,185,90," + (d / 9) * 0.5 + ")";
+          g.fillRect((i % n) * cs, ((i / n) | 0) * cs, cs + 1, cs + 1);
+        }
+        g.fillStyle = "#2a5fa8";
+        W.lakes.forEach((l) => {
+          g.beginPath();
+          g.arc(l[0] * s, l[1] * s, W.lr * s, 0, 7);
+          g.fill();
+        });
+        if (dens) {
+          const m = 40,
+            cw = c.width / m,
+            A = [0, 0].map(() => new Float32Array(m * m));
+          [f.r, f.f].forEach((L, k) =>
+            L.forEach((p) => {
+              const x = Math.min(m - 1, ((p[0] / W.size) * m) | 0),
+                y = Math.min(m - 1, ((p[1] / W.size) * m) | 0);
+              A[k][y * m + x]++;
+            }),
+          );
+          [
+            [0, "90,160,255", who != "f"],
+            [1, "255,138,42", who != "r"],
+          ].forEach(([k, col, on]) => {
+            if (!on) return;
+            const M = Math.max(...A[k]) || 1;
+            for (let i = 0; i < m * m; i++)
+              if (A[k][i]) {
+                g.fillStyle =
+                  "rgba(" +
+                  col +
+                  "," +
+                  (0.15 + 0.75 * Math.sqrt(A[k][i] / M)) +
+                  ")";
+                g.fillRect((i % m) * cw, ((i / m) | 0) * cw, cw, cw);
+              }
+          });
+        } else {
+          if (who != "f") {
+            g.fillStyle = "rgba(90,160,255,.85)";
+            f.r.forEach((p) => {
+              g.beginPath();
+              g.arc(p[0] * s, p[1] * s, 3.2, 0, 7);
+              g.fill();
+            });
+          }
+          if (who != "r") {
+            g.fillStyle = "#ff8a2a";
+            g.strokeStyle = "#000";
+            f.f.forEach((p) => {
+              const x = p[0] * s,
+                y = p[1] * s;
+              g.beginPath();
+              g.moveTo(x, y - 9);
+              g.lineTo(x + 7, y + 6);
+              g.lineTo(x - 7, y + 6);
+              g.closePath();
+              g.fill();
+              g.stroke();
+            });
+          }
+        }
+        const pv = cur ? F[cur - 1] : f,
+          tr = (a, b) =>
+            a > b * 1.03 ? "\u2191" : a < b * 0.97 ? "\u2193" : "\u2192";
+        $("cap").innerHTML =
+          "Tick " +
+          f.t +
+          ': <span style="color:var(--rab)">' +
+          f.r.length +
+          " rabbits " +
+          tr(f.r.length, pv.r.length) +
+          '</span>, <span style="color:var(--fox)">' +
+          f.f.length +
+          " foxes " +
+          tr(f.f.length, pv.f.length) +
+          "</span>";
+        $("sc").value = cur;
+        plot("c1", [
+          ["rabbits", "#5aa0ff", "rabbits"],
+          ["foxes", "#ff8a2a", "foxes"],
+        ]);
+        plot(
+          "c2",
+          [
+            ["r_speed", "#5aa0ff", "rabbit speed gene"],
+            ["f_speed", "#ff8a2a", "fox speed gene"],
+          ],
+          true,
+        );
+        phase();
+      }
+      function tick(ts) {
+        if (play && ts - last > 450 / +$("sp").value) {
+          last = ts;
+          cur = (cur + 1) % F.length;
+          draw();
+        }
+        requestAnimationFrame(tick);
+      }
+      $("pl").onclick = () => {
+        play = !play;
+        $("pl").innerHTML = play ? "&#10074;&#10074; Pause" : "&#9654; Play";
+      };
+      $("sc").oninput = (e) => {
+        cur = +e.target.value;
+        draw();
+      };
+      ["who", "mode"].forEach((i) => ($(i).onchange = draw));
+      document.onkeydown = (e) => {
+        if (e.code == "Space") {
+          e.preventDefault();
+          $("pl").click();
+        }
+        if (e.key == "ArrowRight") {
+          cur = Math.min(F.length - 1, cur + 1);
+          draw();
+        }
+        if (e.key == "ArrowLeft") {
+          cur = Math.max(0, cur - 1);
+          draw();
+        }
+      };
+      function files(fl) {
+        let n = fl.length;
+        [...fl].forEach((f) => {
+          const r = new FileReader();
+          r.onload = () => {
+            /frames/i.test(f.name)
+              ? parseFrames(r.result)
+              : parseSeries(r.result);
+            if (--n == 0) load();
+          };
+          r.readAsText(f);
+        });
+      }
+      $("fi").onchange = (e) => files(e.target.files);
+      document.ondragover = (e) => e.preventDefault();
+      document.ondrop = (e) => {
+        e.preventDefault();
+        files(e.dataTransfer.files);
+      };
+      if (window.EMBED) {
+        parseSeries(EMBED.s);
+        parseFrames(EMBED.f);
+      } else demo();
+      load();
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>
