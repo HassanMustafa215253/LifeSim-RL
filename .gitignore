@@ -1,8 +1,6 @@
 # Build outputs (produced by `make`)
 ecosim
 ecosim_serial
-ecosim_view
-ecosim_mpiview
 *.o
 *.obj
 *.exe
@@ -29,8 +27,6 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Separate raylib clone (see README: clone it yourself, it has its own .git)
-raylib/
 
 # Editor / IDE
 .vscode/

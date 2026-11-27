@@ -47,7 +47,7 @@ enum { BRAIN_RULE = 0, BRAIN_NN = 1 };
 enum { LEARN_OFF = 0, LEARN_BALDWIN = 1, LEARN_LAMARCK = 2 };
 enum { DEAD_NONE = 0, DEAD_STARVE, DEAD_THIRST, DEAD_AGE, DEAD_EATEN, N_DEATH };
 enum { MALE = 0, FEMALE = 1 };
-/* what a creature is doing right now (for the viewer / debugging) */
+/* what a creature is doing right now (debugging label, set by decide()) */
 enum { ST_WANDER = 0, ST_FLEE, ST_SEEK_FOOD, ST_SEEK_WATER, ST_SEEK_MATE, ST_EATING, ST_DRINKING, ST_MATING,
        ST_SEARCH_FOOD, ST_SEARCH_WATER, ST_SEARCH_MATE, N_STATE };
 extern const char *STATE_NAME[N_STATE];

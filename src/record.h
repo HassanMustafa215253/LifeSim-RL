@@ -1,5 +1,5 @@
-/* record.h - dumps a run to two small text files for showcase.html (no raylib needed).
-   Field names are taken from view.c; adjust if your sim.h differs. */
+/* record.h - dumps a run to two small text files for tools/showcase.html (--record):
+   series_rankN.csv (populations and mean genes every 50 ticks) and frames_rankN.txt (~60 replay snapshots). */
 #ifndef RECORD_H
 #define RECORD_H
 #include <stdio.h>

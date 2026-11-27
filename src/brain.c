@@ -192,7 +192,7 @@ void decide(World *w, int i, const Percept *P) {
     }
     w->act[i] = (uint8_t)act; w->act_target[i] = tgt;
 
-    /* ---- label what the creature is doing (viewer / debugging only) ---- */
+    /* ---- label what the creature is doing (debugging only) ---- */
     int st = ST_WANDER;
     if (act == ACT_EAT_PLANT || act == ACT_EAT_PREY) st = ST_EATING;
     else if (act == ACT_DRINK) st = ST_DRINKING;

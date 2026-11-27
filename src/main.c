@@ -18,9 +18,6 @@
 #ifdef USE_MPI
 #include <mpi.h>
 #endif
-#ifdef USE_VIEW
-#include "view.h"
-#endif
 
 /* mkdir -p for every directory component of `path` (the last component is NOT created: it is a file prefix or a leaf
  * that the caller creates). Pass "dir/" to create a directory itself. */
@@ -51,7 +48,6 @@ static void usage(const char *a) {
            "                     to the next rank in a ring (0 = independent replicates, the default)\n"
            "  --no-migration     same as --migrate-every 0 (the default)\n"
            "  --profile          print where the time goes per tick phase (parallel vs serial) at the end\n"
-           "  --view             live viewer (build with make view / make mpiview)\n"
            "  --quiet\n"
            "All other settings (world size, plants, lakes, mutation, costs, learning rates...) are fixed internally.\n", a);
 }
@@ -73,8 +69,8 @@ typedef struct {
 } Ctx;
 
 /* advance one tick: world step, extinction bookkeeping, migration, stats row, optional snapshot */
-static void run_tick(void *vp) {
-    Ctx *c = (Ctx *)vp; World *w = c->w; const Params *P = c->P;
+static void run_tick(Ctx *c) {
+    World *w = c->w; const Params *P = c->P;
     char path[1100];
     c->work += w->pop[RABBIT] + w->pop[FOX];            /* real work: living creatures, not the slot high-water mark */
     world_step(w);
@@ -167,16 +163,20 @@ int main(int argc, char **argv) {
     MPI_Comm_rank(MPI_COMM_WORLD, &rank); MPI_Comm_size(MPI_COMM_WORLD, &size);
 #endif
     setvbuf(stdout, NULL, _IOLBF, 0);   /* under mpirun stdout is a pipe: without this, progress lines can stay buffered for ages */
-    Params P = params_default(); int threads = 0, quiet = 0, want_view = 0;
+    Params P = params_default(); int threads = 0, quiet = 0;
     int want_record = 0, want_profile = 0;
     for (int a = 1; a < argc; a++) {
         const char *k = argv[a]; const char *v = (a + 1 < argc) ? argv[a + 1] : NULL;
         if (!strcmp(k, "--quiet")) { quiet = 1; continue; }
         if (!strcmp(k, "--profile")) { want_profile = 1; continue; }
         if (!strcmp(k, "--no-migration")) { P.migrate_every = 0; continue; }   /* the default; kept so old commands work */
-        if (!strcmp(k, "--view")) { want_view = 1; continue; }
         if (!strcmp(k, "--record")) { want_record = 1; continue; }
         if (!strcmp(k, "--help") || !strcmp(k, "-h")) { if (!rank) usage(argv[0]); goto done; }
+        static const char *VALUED[] = {"--ticks", "--seed", "--brain", "--learn", "--preset", "--rabbits", "--foxes", "--out",
+            "--threads", "--save-pop", "--load-pop", "--checkpoint-every", "--time-limit", "--migrate-every", "--migrate-k"};
+        int known = 0;
+        for (size_t q = 0; q < sizeof VALUED / sizeof *VALUED; q++) known |= !strcmp(k, VALUED[q]);
+        if (!known) { if (!rank) { fprintf(stderr, "unknown option %s\n", k); usage(argv[0]); } goto done; }
         if (!v) { if (!rank) fprintf(stderr, "missing value for %s\n", k); goto done; }
         a++;
         if (!strcmp(k, "--ticks")) P.ticks = atoi(v);
@@ -200,10 +200,6 @@ int main(int argc, char **argv) {
         else { if (!rank) { fprintf(stderr, "unknown option %s\n", k); usage(argv[0]); } goto done; }
     }
     P.fox_release = 0;                            /* predators are always present from tick 0 */
-    if (want_view && P.time_limit > 0) {          /* the viewer drives rank 0's loop and would not see the other ranks stop */
-        if (!rank) fprintf(stderr, "note: --time-limit is ignored with --view (close the window instead)\n");
-        P.time_limit = 0;
-    }
     if (threads > 0) omp_set_num_threads(threads);
     if (!rank) {                                  /* create output and checkpoint directories (nested paths allowed) */
         char od[300]; snprintf(od, sizeof od, "%s/", P.outdir); mkdir_parents(od);
@@ -270,31 +266,16 @@ int main(int argc, char **argv) {
         }
     }
 
-    int viewing = 0;
-    if (want_view && rank == 0) {
-#ifdef USE_VIEW
-        ViewOpts vo; memset(&vo, 0, sizeof vo);
-        vo.total_ticks = P.ticks; vo.outdir = P.outdir; vo.shot_path = NULL;
-        vo.shot_tick = P.ticks; vo.select_slot = -1; vo.rank = rank; vo.size = size;
-        viewing = 1;
-        view_run(w, &vo, run_tick, &c);
-        if (size > 1 && w->tick < P.ticks) printf("[rank0] viewer closed; finishing the remaining ticks headless so other ranks can complete\n");
-#else
-        fprintf(stderr, "this binary was built without the viewer; use `make view` or `make mpiview`\n");
-#endif
-    }
-    if (!want_view) { signal(SIGINT, on_stop); signal(SIGTERM, on_stop); }   /* Ctrl+C = stop cleanly, save, summarise */
+    signal(SIGINT, on_stop); signal(SIGTERM, on_stop);   /* Ctrl+C = stop cleanly, save, summarise */
     int timed_out = 0;
     /* with migration the ranks run in lock-step and may only stop together (decided in run_tick at a migration tick) */
-    const int lockstep = size > 1 && P.migrate_every > 0 && P.migrate_k > 0 && !want_view;
-    if (!viewing || size > 1) {
-        while (w->tick < P.ticks) {
-            if (lockstep ? c.stop_now : g_stop) break;
-            run_tick(&c);
-            if (!lockstep && P.time_limit > 0 && wtime() - c.t0 > P.time_limit) { timed_out = 1; break; }
-        }
-        if (lockstep && c.stop_now && !g_stop) timed_out = 1;   /* time limit here, or a signal that reached another rank */
+    const int lockstep = size > 1 && P.migrate_every > 0 && P.migrate_k > 0;
+    while (w->tick < P.ticks) {
+        if (lockstep ? c.stop_now : g_stop) break;
+        run_tick(&c);
+        if (!lockstep && P.time_limit > 0 && wtime() - c.t0 > P.time_limit) { timed_out = 1; break; }
     }
+    if (lockstep && c.stop_now && !g_stop) timed_out = 1;   /* time limit here, or a signal that reached another rank */
     if (!quiet) {
         if (g_stop || timed_out) printf("[rank%d] stopped early at tick %ld (%s)\n", rank, w->tick, g_stop ? "signal" : lockstep ? "time limit / other rank" : "time limit");
         else printf("[rank%d] finished %ld ticks, %d rabbits %d foxes, %.0fs\n", rank, w->tick, w->pop[RABBIT], w->pop[FOX], wtime() - c.t0);

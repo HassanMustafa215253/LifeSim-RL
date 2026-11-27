@@ -11,7 +11,6 @@ trade-off, predators released into a running world) and adds a swappable brain s
     ./ecosim_serial --ticks 20000                         # one world, all cores
     OMP_NUM_THREADS=4 mpirun --bind-to none -np 2 ./ecosim --ticks 20000   # 2 worlds x 4 threads
     OMP_NUM_THREADS=2 mpirun --bind-to none -np 3 ./ecosim --migrate-every 100   # 3 islands exchanging migrants
-    python3 tools/plot_stats.py out                       # needs pandas + matplotlib
 
     make check           # ~1 min: determinism (1 vs N threads, all brains), checkpoint round trip, MPI migration + stop
     make bench           # scaling benchmarks -> bench/*.csv;  then  python3 tools/plot_bench.py bench
@@ -20,7 +19,7 @@ trade-off, predators released into a running world) and adds a swappable brain s
 Total cores used = ranks x threads. With more ranks than cores add `--oversubscribe`.
 Options (`./ecosim --help`): `--ticks --seed --brain rule|nn --learn off|baldwin|lamarck --preset big --rabbits --foxes
 --out --threads --record --save-pop --checkpoint-every --load-pop --time-limit --migrate-every --migrate-k --no-migration --profile
---view --quiet`. Everything else (world size, plants, lakes, costs, mutation, learning rates, cap) is a constant in
+--quiet`. Everything else (world size, plants, lakes, costs, mutation, learning rates, cap) is a constant in
 `params_default()` in src/world.c; foxes are always present from tick 0.
 
 ## How it is parallelised
@@ -128,52 +127,26 @@ What the numbers say:
 
 `--preset big` = world 400, 8000 plants, 24 lakes, 1500 rabbits, 110 foxes, cap 80000 (about 0.5 GB with the neural brain).
 
-## Presenting a run (showcase page, no raylib needed)
+## Presenting a run (showcase page)
     mpirun --bind-to none -np 5 ./ecosim --brain nn --learn lamarck --rabbits 4000 --foxes 100 --ticks 50000 \
         --threads 2 --record --out results                 # also writes series_rankN.csv + frames_rankN.txt
-    python3 tools/stand_alone.py results/series_rank0.csv results/frames_rank0.txt ecosim_demo.html
+    python3 tools/stand_alone.py results ecosim_demo.html      # every world (rank) in results/ + bench/ results
 
-`ecosim_demo.html` is one self-contained file (opens offline in any browser): a replay of the world (individuals or
-density), population and speed-gene charts, the predator-prey phase loop, and a plain-language "What the run shows"
-box. Extinct periods are shaded on the charts and the gene line breaks there instead of dropping to 0; if a species
-returns through MPI migration, the box says when. If `bench/` exists, its results are baked in as a fifth card,
-"How it runs in parallel" (speedup charts + plain-language summary). Pick the rank with the best story; open
-`tools/showcase.html` and drop a rank's two files (and `bench/*.csv`) onto it to compare ranks quickly.
+`ecosim_demo.html` is one self-contained file that opens offline in any browser, with three tabs:
+* **This world**: a replay of the map (animals or density, play / step / scrub) next to a plain-language summary,
+  rabbit and fox populations on a shared time axis, the evolving speed or sensing gene, and the predator-prey loop.
+  Hover any chart to read the numbers; click it to move the replay to that moment. Extinct periods are shaded and the
+  gene line breaks there; if a species returns through MPI migration, the summary says when.
+* **Compare worlds**: one row per rank (outcome, average and peak populations, gene change, cycles), sortable, with
+  a suggestion of which world tells the clearest story; hover a row to highlight that world in the four overlaid
+  charts, click it to open it.
+* **Parallel performance** (when `bench/` exists): the measured speedups with plain-language explanations.
+
+Keys: Space play/pause, arrow keys step, 1-9 pick a world. Light and dark themes (light reads better on a projector).
+Link straight to a tab with `ecosim_demo.html#compare` or `#performance`. A single world also works:
+`python3 tools/stand_alone.py results/series_rank0.csv results/frames_rank0.txt one_world.html`. To look at files
+without building, open `tools/showcase.html` and drop all of a run's files onto it at once.
 About 60 replay frames are recorded per run, so frame files stay small.
-
-## Live viewer (raylib)
-Headless builds never need raylib. For the viewer:
-
-    # one-time: build raylib (if you do not have it already)
-    sudo apt install build-essential git cmake libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
-    git clone --depth 1 --branch 5.0 https://github.com/raysan5/raylib.git
-    cd raylib && mkdir build && cd build && cmake .. -DBUILD_EXAMPLES=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && make -j && sudo  make install && sudo ldconfig
-    make view                                   # -> ./ecosim_view   (single process)
-    ./ecosim_view --view --foxes 40             # rule brain, default world
-    ./ecosim_view --view --brain nn --learn baldwin --rabbits 3000 --foxes 0
-    make mpiview                                # -> ./ecosim_mpiview (MPI; rank 0 shows its world)
-
-WSL needs WSLg (Windows 11, or Windows 10 with a recent `wsl --update`) so GUI windows work; check `echo $DISPLAY`.
-If the window fails with an OpenGL error try `LIBGL_ALWAYS_SOFTWARE=1 ./ecosim_view --view ...`.
-
-Controls: SPACE pause - N / RIGHT single tick (paused) - UP/DOWN speed x1..x200 - T turbo - C colour mode - P plants off/alive/alive+dead
-- O selected-creature overlay - F follow selected - mouse wheel zoom - right-drag pan - R reset view - left-click select
-- ESC deselect - S screenshot (to the output folder) - H help - Q quit viewer.
-
-What you see: circles = rabbits, triangles = foxes (pointing along their heading), white ring = pregnant, blue discs = lakes,
-green squares = plants (dim = eaten, regrowing). Default colour = what the creature is doing: red fleeing, yellow eating,
-cyan drinking, pink mating, bright green/blue/pink = heading to a visible food/water/mate, dark green/blue/pink =
-hungry/thirsty/ready to mate but nothing in sight (searching), gray = no strong drive. Other colour modes: species and
-sex, energy, speed gene, sense gene, age. The side panel has live behaviour counts, mean genes, population and mean-speed
-charts (the whole run, auto-compressing), and an inspector for the clicked creature (state, energy, water, genes, what
-it currently sees). With `--brain nn` the selected creature's five vision beams are drawn, shaded by what each sees.
-Note: eating, drinking and mating reflexes work in all directions, but the neural brain's vision is a 200 degree cone
-blind behind, so a creature can have a mate right behind it that the net cannot see. For the neural brain the behaviour
-labels come from the body's drives and what is in range, not from the net's intent.
-
-Viewer and MPI: only rank 0 draws. While paused, other ranks wait at the next migration. If you close the window
-with several ranks, rank 0 finishes the remaining ticks headless so the others can complete; with one rank it just stops.
-Press S in the viewer to save a screenshot into the output folder. `--time-limit` is ignored with `--view`.
 
 ## Saving, resuming and stopping
 Nothing is lost any more when a run ends. A population file stores every living creature: body state, genome (trait genes
