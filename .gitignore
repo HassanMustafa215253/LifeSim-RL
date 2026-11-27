@@ -19,6 +19,9 @@ exp/
 *.pop
 *.csv
 *.log
+# ...but keep the measured scaling results (small, and they back the numbers in the README)
+!bench/*.csv
+bench/tmp/
 
 # Python
 venv/

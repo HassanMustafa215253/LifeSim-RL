@@ -17,7 +17,8 @@ NP=${NP:-5}
 THREADS=${THREADS:-2}
 EXP=${EXP:-exp}
 # keep the SAME extra flags for every mode, so the comparison is fair
-COMMON=${COMMON:-"--preset big --brain nn --rabbits 6000 --foxes 100 --fox-release 0 --refuges 6 --p-kill 0.6 --checkpoint-every 5000"}
+# (only flags the current CLI accepts: see ./ecosim --help; foxes are always present from tick 0)
+COMMON=${COMMON:-"--preset big --brain nn --rabbits 6000 --foxes 100 --checkpoint-every 5000"}
 
 [ -x "$BIN" ] || { echo "binary $BIN not found (build first)"; exit 1; }
 for seed in $SEEDS; do
@@ -38,5 +39,6 @@ args=""
 for mode in $MODES; do for seed in $SEEDS; do
   d="$EXP/${mode}_s${seed}"; [ -f "$d/DONE" ] && args="$args ${mode}=$d/out"
 done; done
-echo; echo "python3 compare_runs.py $args --burn 5000"
-python3 compare_runs.py $args --burn 5000
+[ -n "$args" ] || { echo "no finished runs to compare"; exit 0; }
+echo; echo "python3 tools/compare_runs.py $args --burn 5000"
+python3 tools/compare_runs.py $args --burn 5000

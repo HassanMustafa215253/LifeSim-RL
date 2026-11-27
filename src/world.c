@@ -20,6 +20,8 @@ const float GENE_HI[N_GENES]  = {1.60f, SENSE_MAX, 0.0100f, GEST_HI, 1.0f};
 const char *GENE_NAME[N_GENES] = {"speed", "sense", "urge", "gest", "desir"};
 const char *STATE_NAME[N_STATE] = {"idle / wander", "fleeing", "going to food", "going to water", "going to mate", "eating", "drinking", "mating",
                                   "searching food", "searching water", "searching mate"};
+const char *PHASE_NAME[N_PHASE] = {"grid build", "perceive+decide", "move+metabolism", "resolve (serial)",
+                                   "deaths+births (serial)", "plant regrow", "stats+output", "MPI migration"};
 
 /* Every tuning value lives here. The command line only exposes the run-level choices (ticks, brain, learn, counts...). */
 #define LAKE_SHORE 0.05f   /* animals stand this far outside a lake's edge: close enough to drink (< LAKE_EDGE) */
@@ -220,10 +222,15 @@ void world_init(World *w) {
     if (P->fox_release == 0) spawn_initial(w, FOX, P->init[FOX]);
 }
 
+/* Granularity: a parallel loop costs a fork/join + barrier (tens of microseconds, and a whole time slice when one
+ * thread has been descheduled by the OS). Loops whose body is a few nanoseconds only go parallel above this size.
+ * Measured with --profile on 12 threads: the 8000-plant regrow loop cost ~1.3 ms/tick parallel vs ~0.01 ms serial. */
+#define PAR_MIN_CHEAP 200000
+
 /* ---------- grid ---------- */
 static void build_grid(World *w) {
     int n = w->n_slots, nc = w->gnx * w->gnx;
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for schedule(static) if (n > PAR_MIN_CHEAP)
     for (int i = 0; i < n; i++)
         w->cell_of[i] = (w->alive[i] == 1) ? cell_coord(w, w->y[i]) * w->gnx + cell_coord(w, w->x[i]) : -1;
     memset(w->cell_start, 0, (size_t)(nc + 1) * sizeof(int));
@@ -377,22 +384,30 @@ static void do_births(World *w) {
 }
 
 void world_step(World *w) {
+    double t0 = omp_get_wtime(), t1;
+#define LAP(ph) (t1 = omp_get_wtime(), w->t_phase[ph] += t1 - t0, t0 = t1)
     if (w->P.fox_release > 0 && w->tick == w->P.fox_release) spawn_initial(w, FOX, w->P.init[FOX]);
-    build_grid(w);
+    build_grid(w);                                                     LAP(PH_GRID);
     int n = w->n_slots;
 #pragma omp parallel for schedule(dynamic, 64)
     for (int i = 0; i < n; i++) {
         if (w->alive[i] != 1) continue;
         Percept P; perceive(w, i, &P); decide(w, i, &P);
     }
-#pragma omp parallel for schedule(static)
+    LAP(PH_SENSE);
+    /* dynamic, not static: on a hybrid CPU (P + E cores) or with a preempted thread, equal static chunks make every
+     * thread wait for the slowest one; dynamic chunks let the fast cores take over. Still deterministic: slot-private. */
+#pragma omp parallel for schedule(dynamic, 256)
     for (int i = 0; i < n; i++) if (w->alive[i] == 1) advance(w, i);
-    resolve_interactions(w);
+    LAP(PH_MOVE);
+    resolve_interactions(w);                                           LAP(PH_RESOLVE);
     housekeep(w);
-    do_births(w);
-#pragma omp parallel for schedule(static)
+    do_births(w);                                                      LAP(PH_HOUSE);
+#pragma omp parallel for schedule(static) if (w->P.n_plants > PAR_MIN_CHEAP)
     for (int p = 0; p < w->P.n_plants; p++)
         if (!w->p_alive[p]) { w->p_timer[p] -= 1.0f; if (w->p_timer[p] <= 0.0f) w->p_alive[p] = 1; }
+    LAP(PH_PLANTS);
+#undef LAP
     w->tick++;
 }
 
@@ -402,7 +417,7 @@ void world_stats(World *w, Stats *s, int reset) {
     s->tick = w->tick; s->pop[0] = w->pop[0]; s->pop[1] = w->pop[1];
     memcpy(s->births, w->births, sizeof s->births); memcpy(s->deaths, w->deaths, sizeof s->deaths);
     int np = 0;
-#pragma omp parallel for reduction(+ : np)
+#pragma omp parallel for reduction(+ : np) if (w->P.n_plants > PAR_MIN_CHEAP)
     for (int p = 0; p < w->P.n_plants; p++) np += w->p_alive[p];
     s->plants = np;
     { int nc = w->gnx * w->gnx, mx = 0; for (int c = 0; c < nc; c++) { int o = w->cell_start[c + 1] - w->cell_start[c]; if (o > mx) mx = o; } s->max_cell = mx; }
@@ -560,5 +575,6 @@ int world_load(World *w, const char *path) {
         if (!ok) { fprintf(stderr, "%s is truncated (creature %d)\n", path, k); fclose(f); return -4; }
     }
     fclose(f);
+    w->rng_world = h.rng_world;   /* init_slot drew from the world RNG once per creature: restore the saved stream */
     return 0;
 }

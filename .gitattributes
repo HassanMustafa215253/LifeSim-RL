@@ -1,0 +1,12 @@
+# Scripts and sources must keep Unix line endings even when checked out on Windows (core.autocrlf=true),
+# otherwise bash in WSL fails with "$'\r': command not found".
+* text=auto
+*.sh       text eol=lf
+*.py       text eol=lf
+*.c        text eol=lf
+*.h        text eol=lf
+Makefile   text eol=lf
+*.html     text eol=lf
+*.md       text eol=lf
+*.png      binary
+*.pop      binary

@@ -15,5 +15,10 @@ view: $(VSRC) $(HDR)              # live viewer, single process (needs raylib)
 	gcc $(CFLAGS) $(RL_CFLAGS) -DUSE_VIEW $(VSRC) -o ecosim_view $(RL_LIBS)
 mpiview: $(VSRC) $(HDR)           # MPI build whose rank 0 can show the viewer (needs raylib + MPI)
 	mpicc $(CFLAGS) $(RL_CFLAGS) -DUSE_MPI -DUSE_VIEW $(VSRC) -o ecosim_mpiview $(RL_LIBS)
+check: ecosim serial              # determinism, checkpoint round trip, MPI migration + agreed stop (~1 min)
+	bash tools/check.sh
+bench: ecosim serial              # scaling benchmarks -> bench/*.csv, then: python3 tools/plot_bench.py bench
+	bash tools/bench.sh all
 clean:
 	rm -f ecosim ecosim_serial ecosim_view ecosim_mpiview; rm -rf out
+.PHONY: all serial view mpiview check bench clean

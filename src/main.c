@@ -47,6 +47,9 @@ static void usage(const char *a) {
            "  --save-pop PREFIX  save the population at the end;  --checkpoint-every T  also every T ticks\n"
            "  --load-pop FILE    resume from a saved population (--ticks is the TOTAL target)\n"
            "  --time-limit S     stop cleanly after S wall seconds\n"
+           "  --migrate-every T  MPI island model: every T ticks each rank sends --migrate-k K creatures (default 4)\n"
+           "                     to the next rank in a ring (0 = independent replicates, the default)\n"
+           "  --profile          print where the time goes per tick phase (parallel vs serial) at the end\n"
            "  --view             live viewer (build with make view / make mpiview)\n"
            "  --quiet\n"
            "All other settings (world size, plants, lakes, mutation, costs, learning rates...) are fixed internally.\n", a);
@@ -65,6 +68,7 @@ typedef struct {
     float *sbuf, *rbuf; int mlen;
     long ext_r, ext_f, total_births; double work, t0;
     Rec rec; int rec_on;                              /* showcase recorder (--record) */
+    int stop_now;                                     /* all ranks agreed to stop (only set when migrating) */
 } Ctx;
 
 /* advance one tick: world step, extinction bookkeeping, migration, stats row, optional snapshot */
@@ -73,6 +77,7 @@ static void run_tick(void *vp) {
     char path[1100];
     c->work += w->pop[RABBIT] + w->pop[FOX];            /* real work: living creatures, not the slot high-water mark */
     world_step(w);
+    double tp = wtime();
     if (w->pop[RABBIT] == 0 && c->ext_r < 0) c->ext_r = w->tick;
     if (P->init[FOX] > 0 && w->tick > P->fox_release && w->pop[FOX] == 0 && c->ext_f < 0) c->ext_f = w->tick;
 #ifdef USE_MPI
@@ -81,8 +86,15 @@ static void run_tick(void *vp) {
         MPI_Sendrecv(c->sbuf, c->mlen, MPI_FLOAT, (c->rank + 1) % c->size, 7, c->rbuf, c->mlen, MPI_FLOAT,
                      (c->rank + c->size - 1) % c->size, 7, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         world_unpack_migrants(w, c->rbuf);
+        /* Ranks exchange migrants in lock-step, so they must also STOP at the same tick: one rank leaving early
+         * (Ctrl+C reaching ranks at different moments, --time-limit) would leave its neighbour blocked in Sendrecv.
+         * Agree on it here, at the only point where the ranks are synchronised anyway. */
+        int mine = g_stop || (P->time_limit > 0 && wtime() - c->t0 > P->time_limit), any = 0;
+        MPI_Allreduce(&mine, &any, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+        c->stop_now = any;
     }
 #endif
+    double ts = wtime(); w->t_phase[PH_COMM] += ts - tp;
     if (w->tick % P->stats_every == 0) {
         Stats s; world_stats(w, &s, 1);
         c->total_births += s.births[0] + s.births[1];
@@ -113,6 +125,38 @@ static void run_tick(void *vp) {
         snprintf(path, sizeof path, "%s/snap_rank%d_t%ld.csv", P->outdir, c->rank, w->tick);
         world_snapshot(w, path);
     }
+    w->t_phase[PH_STATS] += wtime() - ts;
+}
+
+/* --profile: where the wall time of a tick goes, per phase, worst rank and mean over ranks.
+ * The serial share is what limits the OpenMP speedup (Amdahl: S(p) <= 1 / (f + (1-f)/p)). */
+static void print_profile(const World *w, int rank, int size, int threads) {
+    double all[64 * N_PHASE], *buf = NULL;
+    double mine[N_PHASE]; memcpy(mine, w->t_phase, sizeof mine);
+    if (!rank) buf = size <= 64 ? all : malloc((size_t)size * N_PHASE * sizeof(double));
+#ifdef USE_MPI
+    MPI_Gather(mine, N_PHASE, MPI_DOUBLE, buf, N_PHASE, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+#else
+    memcpy(buf, mine, sizeof mine);
+#endif
+    if (rank) return;
+    static const int serial[N_PHASE] = {0, 0, 0, 1, 1, 0, 1, 2};      /* 0 parallel, 1 serial, 2 communication */
+    static const char *kind[3] = {"parallel", "serial", "comm"};
+    double mean[N_PHASE] = {0}, mx[N_PHASE] = {0}, tot = 0, ser = 0;
+    for (int r = 0; r < size; r++)
+        for (int p = 0; p < N_PHASE; p++) {
+            double v = buf[r * N_PHASE + p]; mean[p] += v / size; if (v > mx[p]) mx[p] = v;
+        }
+    for (int p = 0; p < N_PHASE; p++) { tot += mean[p]; if (serial[p] == 1) ser += mean[p]; }
+    printf("\nprofile (%d rank(s) x %d thread(s), %ld ticks; seconds = mean over ranks)\n", size, threads, w->tick);
+    printf(" %-24s | %-8s | %9s | %9s | %6s | %s\n", "phase", "kind", "mean s", "max s", "share", "ms/tick");
+    for (int p = 0; p < N_PHASE; p++)
+        printf(" %-24s | %-8s | %9.3f | %9.3f | %5.1f%% | %.3f\n", PHASE_NAME[p], kind[serial[p]],
+               mean[p], mx[p], tot > 0 ? 100.0 * mean[p] / tot : 0.0, w->tick ? 1e3 * mean[p] / w->tick : 0.0);
+    printf(" %-24s | %-8s | %9.3f |           | 100.0%% | %.3f\n", "total", "", tot, w->tick ? 1e3 * tot / w->tick : 0.0);
+    if (tot > 0)
+        printf(" serial share f = %.1f%% at %d thread(s)\n", 100.0 * ser / tot, threads);
+    if (buf != all) free(buf);
 }
 
 int main(int argc, char **argv) {
@@ -123,10 +167,11 @@ int main(int argc, char **argv) {
 #endif
     setvbuf(stdout, NULL, _IOLBF, 0);   /* under mpirun stdout is a pipe: without this, progress lines can stay buffered for ages */
     Params P = params_default(); int threads = 0, quiet = 0, want_view = 0;
-    int want_record = 0;
+    int want_record = 0, want_profile = 0;
     for (int a = 1; a < argc; a++) {
         const char *k = argv[a]; const char *v = (a + 1 < argc) ? argv[a + 1] : NULL;
         if (!strcmp(k, "--quiet")) { quiet = 1; continue; }
+        if (!strcmp(k, "--profile")) { want_profile = 1; continue; }
         if (!strcmp(k, "--view")) { want_view = 1; continue; }
         if (!strcmp(k, "--record")) { want_record = 1; continue; }
         if (!strcmp(k, "--help") || !strcmp(k, "-h")) { if (!rank) usage(argv[0]); goto done; }
@@ -148,9 +193,15 @@ int main(int argc, char **argv) {
         else if (!strcmp(k, "--load-pop")) snprintf(P.load_path, sizeof P.load_path, "%s", v);
         else if (!strcmp(k, "--checkpoint-every")) P.checkpoint_every = atoi(v);
         else if (!strcmp(k, "--time-limit")) P.time_limit = (float)atof(v);
+        else if (!strcmp(k, "--migrate-every")) P.migrate_every = atoi(v);
+        else if (!strcmp(k, "--migrate-k")) P.migrate_k = atoi(v);
         else { if (!rank) { fprintf(stderr, "unknown option %s\n", k); usage(argv[0]); } goto done; }
     }
     P.fox_release = 0;                            /* predators are always present from tick 0 */
+    if (want_view && P.time_limit > 0) {          /* the viewer drives rank 0's loop and would not see the other ranks stop */
+        if (!rank) fprintf(stderr, "note: --time-limit is ignored with --view (close the window instead)\n");
+        P.time_limit = 0;
+    }
     if (threads > 0) omp_set_num_threads(threads);
     if (!rank) {                                  /* create output and checkpoint directories (nested paths allowed) */
         char od[300]; snprintf(od, sizeof od, "%s/", P.outdir); mkdir_parents(od);
@@ -177,6 +228,17 @@ int main(int argc, char **argv) {
         }
         resumed = 1;
         printf("[rank%d] resumed from %s at tick %ld with %d rabbits, %d foxes\n", rank, lp, w->tick, w->pop[RABBIT], w->pop[FOX]);
+#ifdef USE_MPI
+        if (size > 1 && P.migrate_every > 0 && P.migrate_k > 0) {   /* lock-step migration needs every rank at the same tick */
+            long t[2] = {w->tick, -w->tick}, r[2];
+            MPI_Allreduce(t, r, 2, MPI_LONG, MPI_MAX, MPI_COMM_WORLD);
+            if (r[0] != -r[1]) {
+                if (!rank) fprintf(stderr, "the population files are at different ticks (%ld..%ld); resume them with "
+                                           "--migrate-every 0, or load one shared file on every rank\n", -r[1], r[0]);
+                MPI_Abort(MPI_COMM_WORLD, 2);
+            }
+        }
+#endif
     } else {
         world_init(w);
     }
@@ -184,6 +246,7 @@ int main(int argc, char **argv) {
     char path[1100]; snprintf(path, sizeof path, "%s/stats_rank%d.csv", P.outdir, rank);
     FILE *csv = fopen(path, resumed ? "a" : "w");
     if (!csv) { fprintf(stderr, "cannot open %s\n", path); goto done; }
+    fseek(csv, 0, SEEK_END);                      /* append mode: the start position is implementation-defined */
     if (!resumed || ftell(csv) == 0) {
     fprintf(csv, "tick,rabbits,foxes,plants,births_r,births_f,starve_r,thirst_r,age_r,eaten_r,starve_f,thirst_f,age_f");
     for (int s = 0; s < N_SPECIES; s++) for (int g = 0; g < N_GENES; g++) fprintf(csv, ",%c_%s", s ? 'f' : 'r', GENE_NAME[g]);
@@ -220,14 +283,18 @@ int main(int argc, char **argv) {
     }
     if (!want_view) { signal(SIGINT, on_stop); signal(SIGTERM, on_stop); }   /* Ctrl+C = stop cleanly, save, summarise */
     int timed_out = 0;
+    /* with migration the ranks run in lock-step and may only stop together (decided in run_tick at a migration tick) */
+    const int lockstep = size > 1 && P.migrate_every > 0 && P.migrate_k > 0 && !want_view;
     if (!viewing || size > 1) {
-        while (w->tick < P.ticks && !g_stop) {
+        while (w->tick < P.ticks) {
+            if (lockstep ? c.stop_now : g_stop) break;
             run_tick(&c);
-            if (P.time_limit > 0 && wtime() - c.t0 > P.time_limit) { timed_out = 1; break; }
+            if (!lockstep && P.time_limit > 0 && wtime() - c.t0 > P.time_limit) { timed_out = 1; break; }
         }
+        if (lockstep && c.stop_now && !g_stop) timed_out = 1;   /* time limit here, or a signal that reached another rank */
     }
     if (!quiet) {
-        if (g_stop || timed_out) printf("[rank%d] stopped early at tick %ld (%s)\n", rank, w->tick, g_stop ? "signal" : "time limit");
+        if (g_stop || timed_out) printf("[rank%d] stopped early at tick %ld (%s)\n", rank, w->tick, g_stop ? "signal" : lockstep ? "time limit / other rank" : "time limit");
         else printf("[rank%d] finished %ld ticks, %d rabbits %d foxes, %.0fs\n", rank, w->tick, w->pop[RABBIT], w->pop[FOX], wtime() - c.t0);
         fflush(stdout);
     }
@@ -252,6 +319,7 @@ int main(int argc, char **argv) {
 #else
     memcpy(all, mine, sizeof mine);
 #endif
+    if (want_profile) print_profile(w, rank, size, omp_get_max_threads());
     if (!rank) {
         printf("\n rank | rabbits | foxes | rabbit-extinct@ | fox-extinct@ | births | creature-updates/s\n");
         double tot = 0;

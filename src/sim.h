@@ -51,6 +51,9 @@ enum { MALE = 0, FEMALE = 1 };
 enum { ST_WANDER = 0, ST_FLEE, ST_SEEK_FOOD, ST_SEEK_WATER, ST_SEEK_MATE, ST_EATING, ST_DRINKING, ST_MATING,
        ST_SEARCH_FOOD, ST_SEARCH_WATER, ST_SEARCH_MATE, N_STATE };
 extern const char *STATE_NAME[N_STATE];
+/* tick phases timed for the profile (--profile): which are parallel and which are serial is the Amdahl story */
+enum { PH_GRID = 0, PH_SENSE, PH_MOVE, PH_RESOLVE, PH_HOUSE, PH_PLANTS, PH_STATS, PH_COMM, N_PHASE };
+extern const char *PHASE_NAME[N_PHASE];
 
 extern const float GENE_LO[N_GENES], GENE_HI[N_GENES];
 extern const char *GENE_NAME[N_GENES];
@@ -126,6 +129,7 @@ typedef struct {
     long births[N_SPECIES], deaths[N_SPECIES][N_DEATH];
     long cap_hits;                 /* births refused because the population cap was full */
     uint64_t rng_world;
+    double t_phase[N_PHASE];       /* accumulated wall seconds per tick phase (profiling, see PHASE_NAME) */
 } World;
 
 typedef struct {
