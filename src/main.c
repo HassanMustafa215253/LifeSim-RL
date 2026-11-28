@@ -35,8 +35,12 @@ static void usage(const char *a) {
            "  --ticks N          simulation length (default 20000)\n"
            "  --brain rule|nn    rule = hand-written rules, nn = recurrent neural-net brain (weights evolve)\n"
            "  --learn off|baldwin|lamarck   within-lifetime learning on the NN (needs --brain nn)\n"
+           "  --env changing|static   changing (default): one plant colour is poisonous and which one flips at random\n"
+           "                     moments, so animals must learn it in their own lifetime; static: both colours are food\n"
+           "  --env-start T      tick the poison starts (default 5000: a warm-up in which random founder brains evolve)\n"
            "  --preset big       larger world (give it before --rabbits/--foxes): 400x400, 8000 plants, 24 lakes, 1500 rabbits, 110 foxes\n"
            "  --rabbits N --foxes N   starting populations (foxes are always present from tick 0)\n"
+           "  --deer N           harmless wanderers that look like an animal and smell of their own (default 60, big 160)\n"
            "  --seed N           base seed; rank r uses seed + r*1000003\n"
            "  --out DIR          output folder (default: out)\n"
            "  --threads N        OpenMP threads per rank\n"
@@ -61,7 +65,7 @@ static double wtime(void) {
 }
 
 typedef struct {
-    World *w; Params *P; FILE *csv; int rank, size, quiet;
+    World *w; Params *P; FILE *csv, *bcsv; int rank, size, quiet;
     float *sbuf, *rbuf; int mlen;
     long ext_r, ext_f, total_births; double work, t0;
     Rec rec; int rec_on;                              /* showcase recorder (--record) */
@@ -99,8 +103,19 @@ static void run_tick(Ctx *c) {
                 s.births[0], s.births[1], s.deaths[0][DEAD_STARVE], s.deaths[0][DEAD_THIRST], s.deaths[0][DEAD_AGE],
                 s.deaths[0][DEAD_EATEN], s.deaths[1][DEAD_STARVE], s.deaths[1][DEAD_THIRST], s.deaths[1][DEAD_AGE]);
         for (int sp = 0; sp < N_SPECIES; sp++) for (int g = 0; g < N_GENES; g++) fprintf(c->csv, ",%.4f", s.mean[sp][g]);
-        fprintf(c->csv, ",%.2f,%.2f,%d\n", s.energy[0], s.energy[1], s.max_cell);
+        fprintf(c->csv, ",%.2f,%.2f,%d,%.3f,%.3f,%d,%ld,%ld\n", s.energy[0], s.energy[1], s.max_cell, s.move[0], s.move[1],
+                s.good_plant, s.meals[0], s.meals[1]);
         fflush(c->csv);                                   /* so progress is visible on disk while running */
+        if (c->bcsv) {
+            BrainStats b; world_brain_stats(w, &b);
+            fprintf(c->bcsv, "%ld", s.tick);
+            for (int sp = 0; sp < N_SPECIES; sp++) {
+                for (int o = 0; o < N_ODOUR; o++)
+                    fprintf(c->bcsv, ",%.3f,%.3f,%.3f,%.3f", b.innate[sp][o], b.value[sp][o], b.attn[sp][o], b.toward[sp][o]);
+                fprintf(c->bcsv, ",%.3f,%.3f,%.3f,%.3f", b.lr_v[sp], b.lr_a[sp], b.taxis[sp], b.surprise[sp]);
+            }
+            fprintf(c->bcsv, "\n"); fflush(c->bcsv);
+        }
         if (w->cap_hits > 0 && !c->quiet) {               /* a flat line at --cap in the plots means births are being refused */
             fprintf(stderr, "[rank%d] WARNING tick %ld: population cap (%d) reached, %ld births refused - raise --cap, the curves are truncated\n",
                     c->rank, s.tick, P->cap, w->cap_hits);
@@ -172,7 +187,7 @@ int main(int argc, char **argv) {
         if (!strcmp(k, "--no-migration")) { P.migrate_every = 0; continue; }   /* the default; kept so old commands work */
         if (!strcmp(k, "--record")) { want_record = 1; continue; }
         if (!strcmp(k, "--help") || !strcmp(k, "-h")) { if (!rank) usage(argv[0]); goto done; }
-        static const char *VALUED[] = {"--ticks", "--seed", "--brain", "--learn", "--preset", "--rabbits", "--foxes", "--out",
+        static const char *VALUED[] = {"--ticks", "--seed", "--brain", "--learn", "--env", "--env-start", "--preset", "--rabbits", "--foxes", "--deer", "--out",
             "--threads", "--save-pop", "--load-pop", "--checkpoint-every", "--time-limit", "--migrate-every", "--migrate-k"};
         int known = 0;
         for (size_t q = 0; q < sizeof VALUED / sizeof *VALUED; q++) known |= !strcmp(k, VALUED[q]);
@@ -183,12 +198,19 @@ int main(int argc, char **argv) {
         else if (!strcmp(k, "--seed")) P.seed = strtoull(v, NULL, 10);
         else if (!strcmp(k, "--brain")) P.brain = (!strcmp(v, "nn") || !strcmp(v, "mlp")) ? BRAIN_NN : BRAIN_RULE;
         else if (!strcmp(k, "--learn")) P.learn = !strcmp(v, "baldwin") ? LEARN_BALDWIN : (!strcmp(v, "lamarck") ? LEARN_LAMARCK : LEARN_OFF);
+        else if (!strcmp(k, "--env")) {
+            if (!strcmp(v, "changing")) P.env = ENV_CHANGING;
+            else if (!strcmp(v, "static")) P.env = ENV_STATIC;
+            else { if (!rank) fprintf(stderr, "unknown --env %s (changing or static)\n", v); goto done; }
+        }
+        else if (!strcmp(k, "--env-start")) P.env_start = atoi(v);
         else if (!strcmp(k, "--preset")) {
-            if (!strcmp(v, "big")) { P.world = 400; P.n_plants = 8000; P.n_lakes = 24; P.init[RABBIT] = 1500; P.init[FOX] = 110; P.cap = 80000; }
+            if (!strcmp(v, "big")) { P.world = 400; P.n_plants = 8000; P.n_lakes = 24; P.init[RABBIT] = 1500; P.init[FOX] = 110; P.cap = 80000; P.n_deer = 160; }
             else { if (!rank) fprintf(stderr, "unknown preset %s\n", v); goto done; }
         }
         else if (!strcmp(k, "--rabbits")) P.init[RABBIT] = atoi(v);
         else if (!strcmp(k, "--foxes")) P.init[FOX] = atoi(v);
+        else if (!strcmp(k, "--deer")) P.n_deer = atoi(v) > 0 ? atoi(v) : 0;
         else if (!strcmp(k, "--out")) snprintf(P.outdir, sizeof P.outdir, "%s", v);
         else if (!strcmp(k, "--threads")) threads = atoi(v);
         else if (!strcmp(k, "--save-pop")) snprintf(P.save_path, sizeof P.save_path, "%s", v);
@@ -248,13 +270,32 @@ int main(int argc, char **argv) {
     if (!resumed || ftell(csv) == 0) {
     fprintf(csv, "tick,rabbits,foxes,plants,births_r,births_f,starve_r,thirst_r,age_r,eaten_r,starve_f,thirst_f,age_f");
     for (int s = 0; s < N_SPECIES; s++) for (int g = 0; g < N_GENES; g++) fprintf(csv, ",%c_%s", s ? 'f' : 'r', GENE_NAME[g]);
-    fprintf(csv, ",r_energy,f_energy,max_cell\n");
+    fprintf(csv, ",r_energy,f_energy,max_cell,r_move,f_move,good_plant,meals_good,meals_poison\n");
+    }
+    FILE *bcsv = NULL;                            /* neural brain: what the animals believe and do, per odour */
+    if (P.brain == BRAIN_NN) {
+        snprintf(path, sizeof path, "%s/brain_rank%d.csv", P.outdir, rank);
+        bcsv = fopen(path, resumed ? "a" : "w");
+        if (!bcsv) { fprintf(stderr, "cannot open %s\n", path); goto done; }
+        fseek(bcsv, 0, SEEK_END);
+        if (!resumed || ftell(bcsv) == 0) {
+            fprintf(bcsv, "tick");
+            for (int s = 0; s < N_SPECIES; s++) {
+                const char sc = s ? 'f' : 'r';
+                for (int o = 0; o < N_ODOUR; o++)
+                    fprintf(bcsv, ",%c_%s_innate,%c_%s_value,%c_%s_attn,%c_%s_toward", sc, ODOUR_NAME[o], sc, ODOUR_NAME[o],
+                            sc, ODOUR_NAME[o], sc, ODOUR_NAME[o]);
+                fprintf(bcsv, ",%c_lr_value,%c_lr_steer,%c_taxis,%c_surprise", sc, sc, sc, sc);
+            }
+            fprintf(bcsv, "\n");
+        }
     }
 
-    if (!rank) printf("ecosim: %d rank(s) x %d thread(s), brain=%s, world=%.0f, %d ticks\n", size, omp_get_max_threads(),
-                      P.brain == BRAIN_NN ? (P.learn ? (P.learn == LEARN_LAMARCK ? "nn+lamarck" : "nn+baldwin") : "nn") : "rule", P.world, P.ticks);
+    if (!rank) printf("ecosim: %d rank(s) x %d thread(s), brain=%s, env=%s, world=%.0f, %d ticks\n", size, omp_get_max_threads(),
+                      P.brain == BRAIN_NN ? (P.learn ? (P.learn == LEARN_LAMARCK ? "nn+lamarck" : "nn+baldwin") : "nn") : "rule",
+                      P.env == ENV_CHANGING ? "changing" : "static", P.world, P.ticks);
     Ctx c = {0};
-    c.w = w; c.P = &P; c.csv = csv; c.rank = rank; c.size = size; c.quiet = quiet; c.ext_r = -1; c.ext_f = -1; c.t0 = wtime();
+    c.w = w; c.P = &P; c.csv = csv; c.bcsv = bcsv; c.rank = rank; c.size = size; c.quiet = quiet; c.ext_r = -1; c.ext_f = -1; c.t0 = wtime();
     c.mlen = world_migrant_buflen(w, P.migrate_k > 0 ? P.migrate_k : 1);
     c.sbuf = malloc((size_t)c.mlen * sizeof(float)); c.rbuf = malloc((size_t)c.mlen * sizeof(float));
     double t0 = c.t0;
@@ -288,6 +329,7 @@ int main(int argc, char **argv) {
     }
     if (c.rec_on) rec_close(&c.rec);
     fclose(csv);
+    if (bcsv) fclose(bcsv);
 #ifdef USE_MPI
     MPI_Barrier(MPI_COMM_WORLD);                 /* so "wall" is the slowest rank, not just rank 0 */
     double secs = MPI_Wtime() - t0;
