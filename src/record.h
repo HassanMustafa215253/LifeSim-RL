@@ -1,5 +1,11 @@
 /* record.h - dumps a run to two small text files for tools/showcase.html (--record):
-   series_rankN.csv (populations and mean genes every 50 ticks) and frames_rankN.txt (~60 replay snapshots). */
+   series_rankN.csv (populations and mean genes every 50 ticks) and frames_rankN.txt (~60 replay snapshots).
+   frames_rankN.txt:
+     W <world> <lake_r> <lake x y>...         world size and lakes
+     P <plant x y>...                         plant positions (plants never move; plant p has colour p & 1)
+     <tick>|<grid>|<rabbits x,y;...>|<foxes x,y;...>|<poisonous colour: 0, 1 or -1 = none>|<alive bits>
+   <grid> is the alive share of plants per cell of a 24x24 grid ('0'-'9'; kept for older viewers). <alive bits> holds
+   one bit per plant, 6 per character ('0' + value, so '0'..'o'), plant 0 in the lowest bit of the first character. */
 #ifndef RECORD_H
 #define RECORD_H
 #include <stdio.h>
@@ -17,6 +23,8 @@ static inline int rec_open(Rec *r, const char *dir, int rank, const World *w) {
     fprintf(r->s, "tick,rabbits,foxes,plants,r_speed,f_speed,r_sense,f_sense,r_energy,f_energy\n");
     fprintf(r->f, "W %g %g", w->P.world, w->P.lake_r);
     for (int l = 0; l < w->P.n_lakes; l++) fprintf(r->f, " %g %g", w->lx[l], w->ly[l]);
+    fprintf(r->f, "\nP");
+    for (int p = 0; p < w->P.n_plants; p++) fprintf(r->f, " %.1f %.1f", w->px[p], w->py[p]);
     fprintf(r->f, "\n");
     return 1;
 }
@@ -55,6 +63,12 @@ static inline void rec_step(Rec *r, const World *w) {
             fputc('|', r->f);
             for (int i = 0; i < w->n_slots; i++)
                 if (w->alive[i] == 1 && w->species[i] == s) fprintf(r->f, "%.1f,%.1f;", w->x[i], w->y[i]);
+        }
+        fprintf(r->f, "|%d|", env_poison_on(w) ? 1 - w->env_good : -1);   /* env_good is the nutritious colour */
+        for (int p = 0; p < w->P.n_plants; p += 6) {
+            int v = 0;
+            for (int b = 0; b < 6 && p + b < w->P.n_plants; b++) v |= (w->p_alive[p + b] ? 1 : 0) << b;
+            fputc('0' + v, r->f);
         }
         fputc('\n', r->f); fflush(r->f);
     }

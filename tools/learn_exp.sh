@@ -4,7 +4,7 @@
 #   static world (control)  : both colours are always food, so there is nothing to learn
 # Runs NP worlds (MPI ranks, independent seeds) per mode, then tools/plot_learning.py draws the figure + table.
 #
-#   bash tools/learn_exp.sh                 # -> learn/<mode>/stats_rank*.csv  and  learn/learning.png
+#   bash tools/learn_exp.sh                 # -> learn/<mode>/{stats,brain}_rank*.csv, learn/learning.png, learn/senses.png
 #   NP=6 TICKS=20000 THREADS=1 OUT=learn MODES="off baldwin lamarck" bash tools/learn_exp.sh
 # A finished mode (it has a DONE file) is skipped, so it can be re-launched after an interruption.
 set -u
@@ -34,3 +34,7 @@ for m in $MODES; do
 done
 echo; echo "python3 tools/plot_learning.py$args"
 python3 tools/plot_learning.py $args --out "$OUT/learning.png"
+sargs=""                                   # what the neural animals learned their senses mean (changing world)
+for m in $MODES; do sargs="$sargs $m=$OUT/$m"; done
+echo; echo "python3 tools/plot_senses.py$sargs"
+python3 tools/plot_senses.py $sargs --out "$OUT/senses.png"

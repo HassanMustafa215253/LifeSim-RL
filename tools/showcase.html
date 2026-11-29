@@ -7,15 +7,21 @@
     <style>
       :root {
         color-scheme: light;
-        --page: #eef2ee;
-        --panel: #ffffff;
-        --panel2: #f4f7f3;
-        --ink: #1d2a24;
-        --muted: #5a685f;
-        --line: #d3dcd4;
-        --grid: #e7ece7;
-        --rab: #257de0;
-        --fox: #f47230;
+        --page: #edf1ea;
+        --panel: #fbfcf8;
+        --panel2: #f1f5ee;
+        --ink: #1c2620;
+        --muted: #5b6a60;
+        --line: #d2dbd1;
+        --grid: #e4eae2;
+        --rab: #2a6fd6;
+        --fox: #e8631c;
+        --safe: #3d8f3f;
+        --poison: #8a3ca8;
+        --hunger: #c08a1e;
+        --thirst: #3a9cb4;
+        --age: #8d978f;
+        --warmup: #a3ada5;
         --run1: #00b894;
         --run2: #f2a600;
         --run3: #ee7fac;
@@ -25,56 +31,67 @@
         --good: #0aac23;
         --warn: #fbb315;
         --bad: #dc3c3d;
-        --land: #d8e2d0;
-        --grass: 46, 140, 60;
-        --lake: #6c9fd4;
-        --lakeEdge: #3f78b8;
+        --land: #e3e9dc;
+        --lake: #b3cfe9;
+        --lakeEdge: #7ba3cc;
         --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
         --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
           color-scheme: dark;
-          --page: #101814;
-          --panel: #18221d;
-          --panel2: #1f2b25;
-          --ink: #e6eee8;
-          --muted: #9eb1a6;
-          --line: #2d3b34;
-          --grid: #25322b;
-          --rab: #338ced;
-          --fox: #e76624;
+          --page: #0f1612;
+          --panel: #17211b;
+          --panel2: #1d2922;
+          --ink: #e5ede7;
+          --muted: #9db0a4;
+          --line: #2b3a32;
+          --grid: #223029;
+          --rab: #4b93f0;
+          --fox: #ee7330;
+          --safe: #5cbf55;
+          --poison: #c27be0;
+          --hunger: #d9a63a;
+          --thirst: #4fb3cc;
+          --age: #7d877f;
+          --warmup: #56625a;
           --run1: #00a888;
           --run2: #d28e05;
           --run3: #e24d8b;
           --run4: #0aac23;
           --run5: #9887ef;
           --run6: #eb6263;
-          --land: #1c2a22;
-          --lake: #2a5fa8;
-          --lakeEdge: #4a83cc;
+          --land: #1a2620;
+          --lake: #1f3a55;
+          --lakeEdge: #3c6891;
         }
       }
       :root[data-theme="dark"] {
         color-scheme: dark;
-        --page: #101814;
-        --panel: #18221d;
-        --panel2: #1f2b25;
-        --ink: #e6eee8;
-        --muted: #9eb1a6;
-        --line: #2d3b34;
-        --grid: #25322b;
-        --rab: #338ced;
-        --fox: #e76624;
+        --page: #0f1612;
+        --panel: #17211b;
+        --panel2: #1d2922;
+        --ink: #e5ede7;
+        --muted: #9db0a4;
+        --line: #2b3a32;
+        --grid: #223029;
+        --rab: #4b93f0;
+        --fox: #ee7330;
+        --safe: #5cbf55;
+        --poison: #c27be0;
+        --hunger: #d9a63a;
+        --thirst: #4fb3cc;
+        --age: #7d877f;
+        --warmup: #56625a;
         --run1: #00a888;
         --run2: #d28e05;
         --run3: #e24d8b;
         --run4: #0aac23;
         --run5: #9887ef;
         --run6: #eb6263;
-        --land: #1c2a22;
-        --lake: #2a5fa8;
-        --lakeEdge: #4a83cc;
+        --land: #1a2620;
+        --lake: #1f3a55;
+        --lakeEdge: #3c6891;
       }
       * {
         box-sizing: border-box;
@@ -97,18 +114,18 @@
         align-items: flex-end;
         justify-content: space-between;
         flex-wrap: wrap;
-        padding-top: 26px;
-        padding-bottom: 14px;
+        padding-top: 28px;
+        padding-bottom: 16px;
       }
       h1 {
         margin: 0;
-        font: 600 32px/1.12 var(--serif);
+        font: 600 31px/1.12 var(--serif);
         letter-spacing: -0.01em;
       }
       header.top p {
-        margin: 6px 0 0;
+        margin: 8px 0 0;
         color: var(--muted);
-        max-width: 70ch;
+        max-width: 74ch;
       }
       .tools {
         display: flex;
@@ -130,6 +147,10 @@
       select:hover,
       .filebtn:hover {
         border-color: var(--muted);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
       }
       :focus-visible {
         outline: 3px solid var(--rab);
@@ -209,10 +230,22 @@
         flex: none;
         vertical-align: -1px;
       }
+      .sw.dot {
+        border-radius: 50%;
+      }
+      .sw.tri {
+        width: 0;
+        height: 0;
+        border-radius: 0;
+        border-left: 6px solid transparent;
+        border-right: 6px solid transparent;
+        border-bottom: 11px solid var(--fox);
+        background: none !important;
+      }
       .runlayout {
         display: grid;
         grid-template-columns: minmax(340px, 1.05fr) minmax(0, 1fr);
-        gap: 22px;
+        gap: 24px;
         align-items: start;
       }
       .mapcol {
@@ -228,6 +261,45 @@
       }
       canvas {
         max-width: 100%;
+      }
+      /* status line above the map: where we are in the run, and which plants are poisonous right now */
+      .status {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 0 2px 10px;
+        min-height: 34px;
+      }
+      .clock {
+        font: 600 22px/1.1 var(--serif);
+      }
+      .clock span {
+        font: 14px var(--sans);
+        color: var(--muted);
+      }
+      .pchip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 5px 12px 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        line-height: 1.25;
+      }
+      .pchip .sw {
+        width: 13px;
+        height: 13px;
+      }
+      .pchip small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .pchip.on {
+        border-color: var(--poison);
       }
       .mapbox {
         position: relative;
@@ -255,7 +327,7 @@
       }
       .cap {
         font: 20px/1.3 var(--serif);
-        margin: 12px 2px 4px;
+        margin: 12px 2px 8px;
         min-height: 1.3em;
       }
       .cap .r {
@@ -268,25 +340,39 @@
         font: 14px var(--sans);
         color: var(--muted);
       }
+      /* timeline under the map: poison periods, populations, playhead; click or drag to move the replay */
+      canvas.ribbon {
+        display: block;
+        width: 100%;
+        height: 58px;
+        cursor: pointer;
+        touch-action: none;
+      }
+      .ribcap {
+        margin: 3px 2px 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      #scrub {
+        display: block;
+        width: 100%;
+        margin: 6px 0 0;
+        accent-color: var(--ink);
+      }
       .transport {
         display: flex;
         gap: 8px;
         align-items: center;
         flex-wrap: wrap;
-        margin-top: 8px;
+        margin-top: 6px;
+      }
+      .transport label {
+        margin-left: auto;
+        color: var(--muted);
       }
       #play {
         min-width: 92px;
         font-weight: 600;
-      }
-      #scrub {
-        flex: 1 1 160px;
-        accent-color: var(--ink);
-      }
-      #tickv {
-        color: var(--muted);
-        min-width: 11ch;
-        text-align: right;
       }
       .opts {
         display: flex;
@@ -301,6 +387,7 @@
         border: 1px solid var(--line);
         border-radius: 8px;
         overflow: hidden;
+        vertical-align: middle;
       }
       .seg button {
         border: 0;
@@ -317,7 +404,7 @@
       }
       .legend {
         display: flex;
-        gap: 14px;
+        gap: 6px 14px;
         flex-wrap: wrap;
         margin-top: 10px;
         color: var(--muted);
@@ -354,12 +441,13 @@
       }
       .panel h2 {
         margin: 0 0 2px;
-        font: 600 19px/1.25 var(--serif);
+        font: 600 18px/1.25 var(--serif);
       }
       .panel .sub {
         margin: 0 0 8px;
         color: var(--muted);
         font-size: 13px;
+        max-width: 78ch;
       }
       .panel .note {
         margin: 6px 0 0;
@@ -376,7 +464,7 @@
         max-width: 72ch;
       }
       .findings li {
-        margin: 4px 0;
+        margin: 5px 0;
       }
       .head {
         display: flex;
@@ -488,6 +576,9 @@
         grid-template-columns: 1fr 1fr;
         gap: 16px;
       }
+      .grid2 .span2 {
+        grid-column: 1 / -1;
+      }
       .grid3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -522,7 +613,7 @@
         font-size: 13px;
         line-height: 1.45;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-        max-width: 260px;
+        max-width: 280px;
       }
       #tip .t {
         font-weight: 600;
@@ -587,11 +678,12 @@
   <body>
     <header class="top wrap">
       <div>
-        <h1>Rabbits, foxes and grass</h1>
+        <h1>Rabbits, foxes and poisoned grass</h1>
         <p>
-          An ecosystem simulated in parallel. Every animal is an agent with its
-          own genes and brain; the booms, crashes and evolution below are not
-          scripted, they emerge from eating, fleeing, mating and dying.
+          Every animal is an agent with its own genes and brain. One of the two
+          plant colours is poisonous, and which one switches without warning,
+          so rabbits have to keep relearning what is safe to eat. Nothing below
+          is scripted: it all emerges from eating, fleeing, mating and dying.
         </p>
       </div>
       <div class="tools">
@@ -607,8 +699,9 @@
     <main class="wrap">
       <div id="banner" class="banner" hidden>
         You are looking at <b>made-up demo data</b>. Drop your
-        <b>series_rankN.csv</b> and <b>frames_rankN.txt</b> files (all ranks
-        at once is fine) anywhere on this page, or use <b>Load files</b>.
+        <b>stats_rankN.csv</b> (or <b>series_rankN.csv</b>) and
+        <b>frames_rankN.txt</b> files (all ranks at once is fine) anywhere on
+        this page, or use <b>Load files</b>.
       </div>
 
       <section id="v-run" role="tabpanel" aria-labelledby="t-run">
@@ -618,6 +711,10 @@
         </div>
         <div class="runlayout">
           <div class="mapcol">
+            <div class="status">
+              <div class="clock"><b id="tickNow"></b> <span id="tickOf"></span></div>
+              <div id="poisonNow" class="pchip" hidden></div>
+            </div>
             <div class="mapbox">
               <canvas id="map" aria-label="Map of the world at the current replay tick"></canvas>
               <div id="nomap" hidden>
@@ -626,24 +723,20 @@
               </div>
             </div>
             <div id="cap" class="cap" aria-live="polite"></div>
+            <canvas id="ribbon" class="ribbon" aria-label="Timeline of the run: which plant colour was poisonous, and the populations. Click to move the replay."></canvas>
+            <p class="ribcap" id="ribcap"></p>
+            <input id="scrub" type="range" min="0" value="0" aria-label="Replay position" />
             <div class="transport">
               <button id="play" type="button">Play</button>
               <button id="prev" type="button" aria-label="Previous frame">&#8249;</button>
               <button id="next" type="button" aria-label="Next frame">&#8250;</button>
-              <input id="scrub" type="range" min="0" value="0" aria-label="Replay position" />
-              <span id="tickv"></span>
-            </div>
-            <div class="opts">
-              <span>Show <span class="seg" id="who"><button data-v="b" aria-pressed="true">Both</button><button data-v="r" aria-pressed="false">Rabbits</button><button data-v="f" aria-pressed="false">Foxes</button></span></span>
-              <span>Draw as <span class="seg" id="mode"><button data-v="d" aria-pressed="true">Animals</button><button data-v="h" aria-pressed="false">Density</button></span></span>
               <label>Speed <select id="sp"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select></label>
             </div>
-            <div class="legend">
-              <span><i class="sw" style="background: var(--rab); border-radius: 50%"></i>rabbit</span>
-              <span><i class="sw" style="background: var(--fox)"></i>fox</span>
-              <span><i class="sw" style="background: rgb(var(--grass))"></i>grass (greener = more food)</span>
-              <span><i class="sw" style="background: var(--lake); border-radius: 50%"></i>lake</span>
+            <div class="opts">
+              <span>Show <span class="seg" id="who"><button data-v="b" aria-pressed="true">All</button><button data-v="r" aria-pressed="false">Rabbits</button><button data-v="f" aria-pressed="false">Foxes</button><button data-v="p" aria-pressed="false">Plants</button></span></span>
+              <span>Animals as <span class="seg" id="mode"><button data-v="d" aria-pressed="true">Dots</button><button data-v="h" aria-pressed="false">Density</button></span></span>
             </div>
+            <div class="legend" id="mapLegend"></div>
             <div class="keys"><kbd>Space</kbd> play or pause, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step, <kbd>1</kbd>&ndash;<kbd>9</kbd> pick a world.</div>
           </div>
 
@@ -654,9 +747,30 @@
             </article>
             <article class="panel">
               <h2>Population</h2>
-              <p class="sub">Hover to read the numbers; click to move the replay to that moment. Shaded = species absent.</p>
+              <p class="sub">Hover to read the numbers; click to move the replay to that moment. Shaded: species absent.</p>
               <canvas id="cR" class="tc seek"></canvas>
               <canvas id="cF" class="tc seek"></canvas>
+            </article>
+            <article class="panel" id="poisonBox" hidden>
+              <h2>Learning which plants are safe</h2>
+              <p class="sub">
+                Share of the rabbits' plant meals that were poisonous, over
+                500 ticks. At 50% they cannot tell the colours apart; lower
+                means they have learned. Thin lines mark the moments the
+                poisonous colour switched.
+              </p>
+              <canvas id="cPo" class="tc tall seek"></canvas>
+            </article>
+            <article class="panel" id="deathBox" hidden>
+              <div class="head">
+                <div>
+                  <h2>How animals die</h2>
+                  <p class="sub">Deaths per 1,000 ticks, by cause.</p>
+                </div>
+                <span class="seg" id="dsp"><button data-v="r" aria-pressed="true">Rabbits</button><button data-v="f" aria-pressed="false">Foxes</button></span>
+              </div>
+              <canvas id="cD" class="tc tall seek"></canvas>
+              <div class="legend" id="deathLegend"></div>
             </article>
             <article class="panel">
               <div class="head">
@@ -693,6 +807,11 @@
         <div class="grid2">
           <article class="panel"><h2>Rabbits</h2><canvas id="k1" class="tc tall"></canvas></article>
           <article class="panel"><h2>Foxes</h2><canvas id="k2" class="tc tall"></canvas></article>
+          <article class="panel span2" id="k5box" hidden>
+            <h2>Poisonous share of rabbit meals</h2>
+            <p class="sub">Over 500 ticks. 50% means guessing. Each world has its own switching schedule.</p>
+            <canvas id="k5" class="tc tall"></canvas>
+          </article>
           <article class="panel"><h2>Rabbit speed gene</h2><canvas id="k3" class="tc tall"></canvas></article>
           <article class="panel"><h2>Fox speed gene</h2><canvas id="k4" class="tc tall"></canvas></article>
         </div>
@@ -703,7 +822,7 @@
         <div class="grid3">
           <article class="panel">
             <h2>One world, more threads</h2>
-            <p class="sub">OpenMP, shared memory. Dashed line = perfect speedup.</p>
+            <p class="sub">OpenMP, shared memory. Dashed line: perfect speedup.</p>
             <canvas id="p1" class="tc tall"></canvas>
             <p class="note">The gap to the dashed line comes from the serial part of each step (Amdahl's law), slower efficiency cores and the laptop's power limit.</p>
           </article>
@@ -711,7 +830,7 @@
             <h2>More worlds, more processes</h2>
             <p class="sub">MPI, distributed memory, one world per process.</p>
             <canvas id="p2" class="tc tall"></canvas>
-            <p class="note">Total simulation work per second compared with one process. Dashed line = perfect scaling.</p>
+            <p class="note">Total simulation work per second compared with one process. Dashed line: perfect scaling.</p>
           </article>
           <article class="panel" id="p3box">
             <h2>Splitting all the cores</h2>
@@ -723,7 +842,7 @@
       </section>
     </main>
     <footer class="wrap">
-      Files this page reads: series_rankN.csv (or stats_rankN.csv) and
+      Files this page reads: stats_rankN.csv (or series_rankN.csv) and
       frames_rankN.txt from a run with --record, and bench/threads.csv,
       mpi.csv, hybrid.csv from tools/bench.sh. Everything stays on this
       computer.
@@ -736,6 +855,7 @@
       const $ = (id) => document.getElementById(id);
       const fin = Number.isFinite;
       const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+      const COLOUR = ["A", "B"]; /* plant p has colour p & 1 */
       let runs = [],
         R = 0,
         cur = 0,
@@ -747,12 +867,18 @@
         who = "b",
         mode = "d",
         gene = "speed",
+        dsp = "r",
         sortKey = "key",
         sortDir = 1;
       let B = { threads: [], mpi: [], hybrid: [] };
       let C = {};
-      const TOK = ["page", "panel", "panel2", "ink", "muted", "line", "grid", "rab", "fox", "run1", "run2", "run3", "run4",
-        "run5", "run6", "good", "warn", "bad", "land", "grass", "lake", "lakeEdge"];
+      const TOK = ["page", "panel", "panel2", "ink", "muted", "line", "grid", "rab", "fox", "safe", "poison", "hunger", "thirst", "age",
+        "warmup", "run1", "run2", "run3", "run4", "run5", "run6", "good", "warn", "bad", "land", "lake", "lakeEdge"];
+      /* causes of death per species: [stats column, words, colour token] */
+      const CAUSES = {
+        r: [["starve_r", "hunger", "hunger"], ["thirst_r", "thirst", "thirst"], ["eaten_r", "caught by a fox", "fox"], ["age_r", "old age", "age"]],
+        f: [["starve_f", "hunger", "hunger"], ["thirst_f", "thirst", "thirst"], ["age_f", "old age", "age"]],
+      };
 
       /* ---------- small helpers ---------- */
       function readTokens() {
@@ -763,6 +889,7 @@
       const fmtInt = (n) => (fin(n) ? Math.round(n).toLocaleString("en-US") : "–");
       const fmtTick = (t) => (t >= 1000 ? (t / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "k" : String(Math.round(t)));
       const fmtPct = (p) => (fin(p) ? (p > 0 ? "+" : "") + p.toFixed(1) + "%" : "–");
+      const fmtShare = (p) => (fin(p) ? Math.round(p) + "%" : "–");
       const fmt2 = (v) => (fin(v) ? v.toFixed(2) : "–");
       function hexA(h, a) {
         const m = /^#?([0-9a-f]{6})$/i.exec(h || "");
@@ -807,6 +934,7 @@
         if (lo > 0 && Math.abs(key(arr[lo - 1]) - t) <= Math.abs(key(arr[lo]) - t)) lo--;
         return lo;
       }
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
 
       /* ---------- parsing ---------- */
       function csv(t) {
@@ -823,21 +951,38 @@
           return o;
         });
       }
+      /* frames file (src/record.h): "W size lake_r lakes...", optional "P plant x y..." (newer recordings), then one line
+       * per frame: tick|grid|rabbits|foxes[|poisonous colour|alive bits]. Older files have no P line and 4 fields. */
       function parseFrames(t) {
         const L = t.trim().split(/\r?\n/),
           h = L[0].split(" "),
-          W = { size: +h[1], lr: +h[2], lakes: [] };
+          W = { size: +h[1], lr: +h[2], lakes: [], plants: null };
         for (let i = 3; i + 1 < h.length; i += 2) W.lakes.push([+h[i], +h[i + 1]]);
+        let first = 1;
+        if (L[1] && L[1][0] === "P") {
+          const v = L[1].split(" ");
+          W.plants = new Float32Array(v.length - 1);
+          for (let i = 1; i < v.length; i++) W.plants[i - 1] = +v[i];
+          first = 2;
+        }
         const pts = (s) =>
           (s || "")
             .split(";")
             .filter(Boolean)
             .map((q) => q.split(",").map(Number));
-        const F = L.slice(1).map((l) => {
+        const F = L.slice(first).map((l) => {
           const p = l.split("|");
-          return { t: +p[0], g: p[1] || "", r: pts(p[2]), f: pts(p[3]) };
+          return { t: +p[0], g: p[1] || "", r: pts(p[2]), f: pts(p[3]), poison: p.length > 4 && p[4] !== "" ? +p[4] : null, bits: p[5] || "" };
         });
         return { W, F };
+      }
+      function aliveBits(f, n) {
+        /* 6 plants per character, '0' + value, plant 0 in the lowest bit */
+        if (f._a) return f._a;
+        const a = new Uint8Array(n),
+          s = f.bits;
+        for (let p = 0; p < n; p++) a[p] = ((s.charCodeAt((p / 6) | 0) - 48) >> p % 6) & 1;
+        return (f._a = a);
       }
       function gaps(S, k) {
         /* [[from, to|null], ...] tick ranges in which population k is zero */
@@ -854,18 +999,110 @@
         if (a !== null) G.push([a, null]);
         return G;
       }
+      /* which colour was poisonous when: epochs [{t0, t1, c}] with c = 0 (A), 1 (B) or -1 (no poison), from the stats file
+       * (good_plant = the nutritious colour, every 50 ticks) or else from the frames */
+      function poisonTimeline(run) {
+        const S = run.S;
+        let src = null;
+        if (S.length && "good_plant" in S[0]) src = S.map((d) => [d.tick, d.good_plant >= 0 ? 1 - d.good_plant : fin(d.good_plant) ? -1 : NaN]);
+        else if (run.F.some((f) => f.poison !== null)) src = run.F.map((f) => [f.t, f.poison === null ? NaN : f.poison]);
+        if (!src) return null;
+        src = src.filter((p) => fin(p[1]));
+        if (!src.length) return null;
+        const EP = [];
+        src.forEach(([t, c]) => {
+          const last = EP[EP.length - 1];
+          if (last && last.c === c) last.t1 = t;
+          else EP.push({ t0: last ? last.t1 : t, t1: t, c });
+        });
+        const st = EP.find((e) => e.c >= 0),
+          flips = [];
+        for (let i = 1; i < EP.length; i++) if (EP[i].c >= 0 && EP[i - 1].c >= 0) flips.push(EP[i].t0);
+        return { EP, start: st ? st.t0 : null, flips };
+      }
+      function poisonAt(run, f) {
+        if (f && f.poison !== null && f.poison !== undefined) return f.poison;
+        if (!run.P || !f) return null;
+        const t = f.t,
+          E = run.P.EP;
+        let c = E[0].c;
+        for (const e of E) if (e.t0 <= t) c = e.c;
+        return c;
+      }
+      /* poisonous share of the rabbits' plant meals, % over a 500-tick window; NaN where no colour is poisonous */
+      function mealShare(S) {
+        if (!S.length || !("meals_poison" in S[0])) return null;
+        const n = S.length,
+          on = S.map((d) => d.good_plant >= 0),
+          P = [0],
+          T = [0];
+        S.forEach((d, i) => {
+          const ok = on[i] && fin(d.meals_poison) && fin(d.meals_good);
+          P.push(P[i] + (ok ? d.meals_poison : 0));
+          T.push(T[i] + (ok ? d.meals_poison + d.meals_good : 0));
+        });
+        const dt = n > 1 ? (S[n - 1].tick - S[0].tick) / (n - 1) : 50,
+          k = Math.max(1, Math.round(250 / dt));
+        const out = S.map((d, i) => {
+          if (!on[i]) return [d.tick, NaN];
+          const a = Math.max(0, i - k),
+            b = Math.min(n, i + k + 1),
+            tot = T[b] - T[a];
+          return [d.tick, tot > 0 ? (100 * (P[b] - P[a])) / tot : NaN];
+        });
+        return out.some((p) => fin(p[1])) ? out : null;
+      }
+      function shareBetween(S, t0, t1) {
+        let p = 0,
+          tot = 0;
+        S.forEach((d) => {
+          if (d.tick > t0 && d.tick <= t1 && d.good_plant >= 0 && fin(d.meals_poison)) (p += d.meals_poison), (tot += d.meals_poison + d.meals_good);
+        });
+        return tot > 0 ? (100 * p) / tot : NaN;
+      }
+      /* boom-and-bust cycles of the rabbits: on the curve smoothed over 500 ticks, a peak counts when it rose at least
+       * 40% above the trough before it and then fell below 60% of itself */
+      function booms(S) {
+        const n = S.length;
+        if (n < 3) return 0;
+        const dt = (S[n - 1].tick - S[0].tick) / (n - 1) || 50,
+          k = Math.max(1, Math.round(250 / dt)),
+          P = [0];
+        S.forEach((d, i) => P.push(P[i] + (fin(d.rabbits) ? d.rabbits : 0)));
+        let peaks = 0,
+          up = true,
+          ext = NaN,
+          base = NaN;
+        S.forEach((d, i) => {
+          const a = Math.max(0, i - k),
+            b = Math.min(n, i + k + 1),
+            v = (P[b] - P[a]) / (b - a);
+          if (!fin(ext)) return void (ext = base = v);
+          if (up) {
+            if (v > ext) ext = v;
+            else if (v < ext * 0.6) {
+              if (ext > base * 1.4 + 5) peaks++;
+              (up = false), (ext = v);
+            }
+          } else if (v < ext) ext = v;
+          else if (v > ext * 1.4 + 5) (up = true), (base = ext), (ext = v);
+        });
+        return peaks;
+      }
       function makeRun(key, sText, fText) {
         const S = csv(sText).filter((d) => fin(d.tick) && fin(d.rabbits));
         if (!S.length) return null;
         /* nobody alive = no average gene: a gap, not a drop to 0 (older recordings wrote 0 there) */
         S.forEach((d) =>
-          Object.keys(d).forEach((k) => {
-            if (k.startsWith("r_") && !(d.rabbits > 0)) d[k] = NaN;
-            if (k.startsWith("f_") && !(d.foxes > 0)) d[k] = NaN;
+          ["r_speed", "r_sense", "r_energy", "f_speed", "f_sense", "f_energy"].forEach((k) => {
+            if (k[0] === "r" && !(d.rabbits > 0)) d[k] = NaN;
+            if (k[0] === "f" && !(d.foxes > 0)) d[k] = NaN;
           }),
         );
         const run = { key, name: typeof key === "number" ? "World " + key : String(key), S, F: [], W: null };
         if (fText) Object.assign(run, parseFrames(fText));
+        run.P = poisonTimeline(run);
+        run.share = mealShare(S);
         run.A = analyse(run);
         return run;
       }
@@ -876,7 +1113,7 @@
           peak = (k) => S.reduce((b, d) => (d[k] > b[k] ? d : b), S[0]),
           mean = (arr, k) => {
             const v = arr.map((d) => d[k]).filter(fin);
-            return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN;
+            return v.length ? sum(v) / v.length : NaN;
           },
           chg = (k) => {
             const v = S.filter((d) => fin(d[k]) && d[k] > 0);
@@ -889,16 +1126,24 @@
           pf = peak("foxes"),
           gr = gaps(S, "rabbits"),
           gf = gaps(S, "foxes");
-        let cycles = 0;
-        for (let i = 1; i < S.length - 1; i++)
-          if (S[i].rabbits > S[i - 1].rabbits * 1.05 && S[i].rabbits >= S[i + 1].rabbits * 1.05 && S[i].rabbits > 0.3 * pr.rabbits) cycles++;
-        const dead = (g) => g.length && g[g.length - 1][1] === null;
+        const cycles = booms(S),
+          dead = (g) => g.length && g[g.length - 1][1] === null;
         let outcome;
         if (dead(gr)) outcome = { level: "bad", icon: "✕", text: "Rabbits died out" };
         else if (dead(gf)) outcome = { level: "warn", icon: "!", text: "Foxes died out" };
         else if (gr.length || gf.length) outcome = { level: "warn", icon: "↻", text: (gf.length ? "Foxes" : "Rabbits") + " died out, came back" };
         else outcome = { level: "good", icon: "✓", text: "Both survive" };
-        return { z, pr, pf, gr, gf, meanR: mean(half, "rabbits"), meanF: mean(half, "foxes"), dR: chg("r_speed"), dF: chg("f_speed"), cycles, outcome };
+        const A = { z, pr, pf, gr, gf, meanR: mean(half, "rabbits"), meanF: mean(half, "foxes"), dR: chg("r_speed"), dF: chg("f_speed"), cycles, outcome };
+        if (run.share) {
+          const st = run.P && run.P.start !== null ? run.P.start : S[0].tick,
+            span = z.tick - st;
+          A.poisonEarly = shareBetween(S, st, st + 2000);
+          A.poisonLate = span > 4000 ? shareBetween(S, z.tick - span / 4, z.tick) : NaN;
+          A.poison2 = shareBetween(S, z.tick / 2, z.tick);
+        }
+        if ("starve_r" in S[0])
+          A.deaths = Object.fromEntries(Object.entries(CAUSES).map(([sp, L]) => [sp, L.map(([k, words]) => [words, sum(S.map((d) => (fin(d[k]) ? d[k] : 0)))])]));
+        return A;
       }
       function findings(run) {
         const A = run.A,
@@ -917,16 +1162,48 @@
           ),
         );
         U.push(ext.length ? ext.join(" ") : "<b>Both species survived the whole run.</b>");
+        if (run.P) {
+          if (run.P.start === null) U.push("No plant was poisonous during this run: both colours were food the whole time.");
+          else {
+            const F = run.P.flips,
+              n = F.length;
+            let s = "The poison started at tick <b>" + fmtInt(run.P.start) + "</b>";
+            s += n ? ". After that the poisonous colour switched <b>" + n + "</b> time" + (n > 1 ? "s" : "") + ", about every " +
+                fmtInt(Math.round((F[n - 1] - run.P.start) / n / 50) * 50) + " ticks." : ".";
+            if (fin(A.poisonEarly))
+              s += " In its first 2,000 ticks, <b>" + fmtShare(A.poisonEarly) + "</b> of the rabbits' plant meals were poisonous" +
+                (fin(A.poisonLate) ? "; in the last quarter of the run, <b>" + fmtShare(A.poisonLate) + "</b>" : "") +
+                ". At 50% they would be guessing.";
+            U.push(s);
+          }
+        }
         const g = (d, name) =>
           d
             ? "the " + name + " speed gene went from " + fmt2(d.from) + " to " + fmt2(d.to) + " (<b>" + fmtPct(d.pct) + "</b>" +
               (d.until ? ", until the last one died at tick " + fmtInt(d.until) : "") + ")"
             : "the " + name + " speed gene has too little data";
         U.push("Evolution: " + g(A.dR, "rabbit") + "; " + g(A.dF, "fox") + ".");
+        if (A.deaths) {
+          const part = (sp) => {
+            const L = A.deaths[sp],
+              tot = sum(L.map((x) => x[1]));
+            if (!tot) return null;
+            return L.slice()
+              .sort((a, b) => b[1] - a[1])
+              .filter((x) => x[1] / tot >= 0.01)
+              .map((x, i) => (i ? "" : "<b>") + x[0] + " " + Math.round((100 * x[1]) / tot) + "%" + (i ? "" : "</b>"))
+              .join(", ");
+          };
+          const r = part("r"),
+            f = part("f");
+          if (r || f) U.push("Causes of death. Rabbits: " + (r || "none recorded") + ". Foxes: " + (f || "none recorded") + ".");
+        }
         U.push(
-          A.cycles
-            ? "About <b>" + A.cycles + "</b> boom-and-bust cycles of the rabbits are visible."
-            : "No clear boom-and-bust cycles: the rabbits settled at a fairly steady level, limited by grass more than by foxes.",
+          A.cycles > 1
+            ? "The rabbits went through <b>" + A.cycles + "</b> boom-and-bust cycles."
+            : A.cycles === 1
+              ? "One <b>boom and bust</b>: the rabbits rose to " + fmtInt(A.pr.rabbits) + " and then crashed."
+              : "No boom and bust: the rabbit population stayed within a fairly narrow range.",
         );
         return U;
       }
@@ -944,27 +1221,38 @@
         tip.style.left = x + "px";
         tip.style.top = y + "px";
       }
-      /* time chart: one y axis, series = [{label, color, pts:[[tick, v]], width, alpha}], NaN = gap */
+      /* hover, leave and click-to-seek for any chart that stores its options in cv._o and its painter in cv._draw */
+      function wire(cv) {
+        if (cv._wired) return;
+        cv._wired = true;
+        cv.addEventListener("pointermove", (e) => {
+          cv._ev = e;
+          cv._draw(cv, e.clientX - cv.getBoundingClientRect().left);
+        });
+        cv.addEventListener("pointerleave", () => {
+          tip.hidden = true;
+          cv._draw(cv);
+        });
+        cv.addEventListener("click", (e) => {
+          const o = cv._o,
+            m = cv._m;
+          if (!o || !o.seek || !m) return;
+          const x = Math.min(Math.max(e.clientX - cv.getBoundingClientRect().left, m.L), m.w - m.Rm);
+          o.seek(m.x0 + ((x - m.L) / (m.w - m.L - m.Rm)) * (m.x1 - m.x0));
+        });
+      }
+      function axesX(g, o, X, w, L, h) {
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.fillStyle = C.muted;
+        nice(o.x0, o.x1, Math.max(2, Math.floor((w - L) / 100))).forEach((t) => g.fillText(fmtTick(t), X(t), h - 5));
+      }
+      /* time chart: one y axis, series = [{label, color, pts:[[tick, v]], width, alpha}], NaN = gap.
+       * Optional: bands [{t0, t1, color, text}], vlines [ticks] in vcolor, refs [{v, label}] (dashed), marker (replay tick). */
       function timeChart(cv, o) {
         cv._o = o;
-        if (!cv._wired) {
-          cv._wired = true;
-          cv.addEventListener("pointermove", (e) => {
-            cv._ev = e;
-            drawTime(cv, e.clientX - cv.getBoundingClientRect().left);
-          });
-          cv.addEventListener("pointerleave", () => {
-            tip.hidden = true;
-            drawTime(cv);
-          });
-          cv.addEventListener("click", (e) => {
-            const o = cv._o,
-              m = cv._m;
-            if (!o || !o.seek || !m) return;
-            const x = Math.min(Math.max(e.clientX - cv.getBoundingClientRect().left, m.L), m.w - m.Rm);
-            o.seek(m.x0 + ((x - m.L) / (m.w - m.L - m.Rm)) * (m.x1 - m.x0));
-          });
-        }
+        cv._draw = drawTime;
+        wire(cv);
         drawTime(cv);
       }
       function drawTime(cv, hx) {
@@ -1011,12 +1299,11 @@
           g.fillStyle = C.muted;
           g.fillText((o.fmt || fmtInt)(v), L - 7, Y(v));
         });
-        g.textAlign = "center";
-        g.textBaseline = "alphabetic";
-        if (!o.noX) nice(x0, x1, Math.max(2, Math.floor((w - L) / 80))).forEach((t) => g.fillText(fmtTick(t), X(t), h - 5));
+        if (!o.noX) axesX(g, { x0, x1 }, X, w, L, h);
         (o.bands || []).forEach((b) => {
-          const xa = X(b.t0),
-            xb = X(b.t1);
+          const xa = X(Math.max(b.t0, x0)),
+            xb = X(Math.min(b.t1, x1));
+          if (xb <= xa) return;
           g.fillStyle = hexA(b.color, 0.13);
           g.fillRect(xa, T, Math.max(2, xb - xa), h - T - Bm);
           if (xb - xa > 70) {
@@ -1025,6 +1312,32 @@
             g.fillText(b.text, xa + 5, T + 13);
             g.textAlign = "center";
           }
+        });
+        (o.vlines || []).forEach((t) => {
+          if (t < x0 || t > x1) return;
+          g.strokeStyle = hexA(o.vcolor || C.muted, 0.5);
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(Math.round(X(t)) + 0.5, T);
+          g.lineTo(Math.round(X(t)) + 0.5, h - Bm);
+          g.stroke();
+        });
+        (o.refs || []).forEach((r) => {
+          if (r.v < y0 || r.v > y1) return;
+          g.strokeStyle = C.muted;
+          g.setLineDash([5, 4]);
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(L, Y(r.v));
+          g.lineTo(w - Rm, Y(r.v));
+          g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = C.muted;
+          g.textAlign = "right";
+          g.textBaseline = "bottom";
+          g.fillText(r.label, w - Rm - 2, Y(r.v) - 3);
+          g.textAlign = "center";
+          g.textBaseline = "alphabetic";
         });
         o.series.forEach((s) => {
           g.globalAlpha = s.alpha === undefined ? 1 : s.alpha;
@@ -1073,10 +1386,105 @@
             g.fill();
             g.stroke();
           }
-          html += '<div class="row"><i class="sw" style="background:' + s.color + '"></i>' + s.label + "<b>" + (fin(v) ? (o.fmt || fmtInt)(v) : "none alive") + "</b></div>";
+          html += '<div class="row"><i class="sw" style="background:' + s.color + '"></i>' + s.label + "<b>" + (fin(v) ? (o.fmt || fmtInt)(v) : s.none || "none alive") + "</b></div>";
         });
+        if (o.extra) html += o.extra(t);
         if (o.seek) html += '<div class="hint">Click to move the replay here</div>';
         showTip(cv._ev, html);
+      }
+      /* stacked area: bins [{t0, t1, v:[per layer]}], layers [{label, color}] */
+      function stackChart(cv, o) {
+        cv._o = o;
+        cv._draw = drawStack;
+        wire(cv);
+        drawStack(cv);
+      }
+      function drawStack(cv, hx) {
+        const o = cv._o;
+        if (!o || !cv.clientWidth || !o.bins.length) return;
+        const { g, w, h } = fit(cv),
+          L = 50,
+          Rm = 12,
+          T = 8,
+          Bm = 22,
+          x0 = o.x0,
+          x1 = o.x1 > o.x0 ? o.x1 : o.x0 + 1,
+          bins = o.bins,
+          K = o.layers.length,
+          cum = bins.map((b) => {
+            let s = 0;
+            return b.v.map((v) => (s += v));
+          }),
+          top = Math.max(1e-9, ...cum.map((c) => c[K - 1])) * 1.1,
+          X = (t) => L + ((t - x0) / (x1 - x0)) * (w - L - Rm),
+          Y = (v) => T + (1 - v / top) * (h - T - Bm),
+          mid = (b) => (b.t0 + b.t1) / 2;
+        cv._m = { L, Rm, w, x0, x1 };
+        g.font = "12px " + SANS;
+        g.textAlign = "right";
+        g.textBaseline = "middle";
+        nice(0, top, Math.max(2, Math.floor((h - T - Bm) / 38))).forEach((v) => {
+          g.strokeStyle = C.grid;
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(L, Y(v));
+          g.lineTo(w - Rm, Y(v));
+          g.stroke();
+          g.fillStyle = C.muted;
+          g.fillText(fmtInt(v), L - 7, Y(v));
+        });
+        axesX(g, { x0, x1 }, X, w, L, h);
+        for (let k = K - 1; k >= 0; k--) {
+          /* paint each layer down to the axis, top layer first, so every band shows on top of the one above it */
+          g.beginPath();
+          g.moveTo(X(bins[0].t0), Y(0));
+          bins.forEach((b, i) => {
+            g.lineTo(X(i ? mid(b) : b.t0), Y(cum[i][k]));
+            if (i === bins.length - 1) g.lineTo(X(b.t1), Y(cum[i][k]));
+          });
+          g.lineTo(X(bins[bins.length - 1].t1), Y(0));
+          g.closePath();
+          g.fillStyle = o.layers[k].color;
+          g.fill();
+        }
+        if (fin(o.marker)) {
+          g.strokeStyle = C.ink;
+          g.setLineDash([4, 3]);
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(X(o.marker), T);
+          g.lineTo(X(o.marker), h - Bm);
+          g.stroke();
+          g.setLineDash([]);
+        }
+        if (hx === undefined) return;
+        const t = x0 + ((Math.min(Math.max(hx, L), w - Rm) - L) / (w - L - Rm)) * (x1 - x0),
+          i = nearestIdx(bins, t, mid),
+          b = bins[i];
+        g.strokeStyle = C.ink;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(X(t), T);
+        g.lineTo(X(t), h - Bm);
+        g.stroke();
+        let html = '<div class="t">Ticks ' + fmtInt(b.t0) + "–" + fmtInt(b.t1) + "</div>";
+        for (let k = K - 1; k >= 0; k--)
+          html += '<div class="row"><i class="sw" style="background:' + o.layers[k].color + '"></i>' + o.layers[k].label + "<b>" + fmtInt(b.v[k]) + "</b></div>";
+        html += '<div class="row">all causes<b>' + fmtInt(cum[i][K - 1]) + "</b></div>";
+        if (o.seek) html += '<div class="hint">Deaths per 1,000 ticks. Click to move the replay here</div>';
+        showTip(cv._ev, html);
+      }
+      function deathBins(S, sp, x0, x1) {
+        const L = CAUSES[sp],
+          nb = Math.max(10, Math.min(80, Math.round(S.length / 5))),
+          span = (x1 - x0) / nb,
+          bins = Array.from({ length: nb }, (_, i) => ({ t0: x0 + i * span, t1: x0 + (i + 1) * span, v: L.map(() => 0) }));
+        S.forEach((d) => {
+          const i = Math.min(nb - 1, Math.max(0, Math.floor((d.tick - x0) / span)));
+          L.forEach(([k], j) => fin(d[k]) && (bins[i].v[j] += d[k]));
+        });
+        bins.forEach((b) => (b.v = b.v.map((v) => (v * 1000) / span)));
+        return bins;
       }
       function drawPhase(run) {
         const cv = $("cP");
@@ -1238,21 +1646,38 @@
         const { g, w } = fit(cv);
         if (!has) {
           $("cap").textContent = "";
-          $("tickv").textContent = "";
+          updateStatus(run, null);
           return;
         }
         const f = run.F[cur],
           W = run.W,
           s = w / W.size,
-          n = 24,
-          cs = w / n;
+          pc = poisonAt(run, f);
         g.fillStyle = C.land;
         g.fillRect(0, 0, w, w);
-        for (let i = 0; i < n * n; i++) {
-          const d = +f.g[i] || 0;
-          if (!d) continue;
-          g.fillStyle = "rgba(" + C.grass + "," + (d / 9) * 0.6 + ")";
-          g.fillRect((i % n) * cs, ((i / n) | 0) * cs, cs + 0.5, cs + 0.5);
+        if (W.plants && f.bits) {
+          /* every living plant as a small square: green = food, violet = poisonous right now */
+          const n = W.plants.length >> 1,
+            a = aliveBits(f, n),
+            z = Math.max(1.6, Math.min(3.4, w / (W.size * 0.6))),
+            safe = new Path2D(),
+            bad = new Path2D();
+          for (let p = 0; p < n; p++)
+            if (a[p]) ((p & 1) === pc ? bad : safe).rect(W.plants[2 * p] * s - z / 2, W.plants[2 * p + 1] * s - z / 2, z, z);
+          g.fillStyle = C.safe;
+          g.fill(safe);
+          g.fillStyle = C.poison;
+          g.fill(bad);
+        } else {
+          /* older recordings: only the share of plants alive per cell of a 24 x 24 grid, no colours */
+          const n = 24,
+            cs = w / n;
+          for (let i = 0; i < n * n; i++) {
+            const d = +f.g[i] || 0;
+            if (!d) continue;
+            g.fillStyle = hexA(C.safe, (d / 9) * 0.42);
+            g.fillRect((i % n) * cs, ((i / n) | 0) * cs, cs + 0.5, cs + 0.5);
+          }
         }
         W.lakes.forEach((l) => {
           g.beginPath();
@@ -1263,12 +1688,14 @@
           g.lineWidth = 1.5;
           g.stroke();
         });
+        const showR = who === "b" || who === "r",
+          showF = who === "b" || who === "f";
         if (mode === "h") {
           const m = 40,
             cw = w / m;
           [
-            [f.r, C.rab, who !== "f"],
-            [f.f, C.fox, who !== "r"],
+            [f.r, C.rab, showR],
+            [f.f, C.fox, showF],
           ].forEach(([P, col, on]) => {
             if (!on) return;
             const A = new Float32Array(m * m);
@@ -1281,34 +1708,35 @@
               }
           });
         } else {
-          const rr = Math.max(1.8, Math.min(3.6, w / 200));
-          if (who !== "f") {
+          if (showR) {
+            const rr = Math.max(1.8, Math.min(3.6, w / 200)),
+              path = new Path2D();
+            f.r.forEach((p) => {
+              path.moveTo(p[0] * s + rr, p[1] * s);
+              path.arc(p[0] * s, p[1] * s, rr, 0, 2 * Math.PI);
+            });
             g.fillStyle = C.rab;
+            g.fill(path);
             g.strokeStyle = hexA(C.panel, 0.9);
             g.lineWidth = 0.8;
-            f.r.forEach((p) => {
-              g.beginPath();
-              g.arc(p[0] * s, p[1] * s, rr, 0, 7);
-              g.fill();
-              g.stroke();
-            });
+            g.stroke(path);
           }
-          if (who !== "r") {
-            const z = Math.max(5, Math.min(9, w / 75));
-            g.fillStyle = C.fox;
-            g.strokeStyle = C.ink;
-            g.lineWidth = 1.2;
+          if (showF) {
+            const z = Math.max(5, Math.min(9, w / 75)),
+              path = new Path2D();
             f.f.forEach((p) => {
               const x = p[0] * s,
                 y = p[1] * s;
-              g.beginPath();
-              g.moveTo(x, y - z);
-              g.lineTo(x + z * 0.8, y + z * 0.65);
-              g.lineTo(x - z * 0.8, y + z * 0.65);
-              g.closePath();
-              g.fill();
-              g.stroke();
+              path.moveTo(x, y - z);
+              path.lineTo(x + z * 0.8, y + z * 0.65);
+              path.lineTo(x - z * 0.8, y + z * 0.65);
+              path.closePath();
             });
+            g.fillStyle = C.fox;
+            g.fill(path);
+            g.strokeStyle = C.ink;
+            g.lineWidth = 1.2;
+            g.stroke(path);
           }
         }
         const pv = cur ? run.F[cur - 1] : f,
@@ -1318,8 +1746,149 @@
           '<span class="f">' + fmtInt(f.f.length) + " foxes</span> <small>" + (f.f.length ? tr(f.f.length, pv.f.length) : "none") + "</small>";
         $("scrub").max = run.F.length - 1;
         $("scrub").value = cur;
-        $("tickv").textContent = "tick " + fmtInt(f.t) + " of " + fmtInt(run.F[run.F.length - 1].t);
+        updateStatus(run, f, pc);
       }
+      function updateStatus(run, f, pc) {
+        const last = run ? (run.F.length ? run.F[run.F.length - 1].t : run.A.z.tick) : 0;
+        $("tickNow").textContent = f ? "Tick " + fmtInt(f.t) : run ? fmtInt(last) + " ticks" : "";
+        $("tickOf").textContent = f ? "of " + fmtInt(last) : "";
+        const chip = $("poisonNow");
+        chip.hidden = !(run && f && run.P);
+        if (chip.hidden) return;
+        if (run.P.start === null) {
+          chip.className = "pchip";
+          chip.innerHTML = '<i class="sw" style="background:' + C.safe + '"></i><span>No poison in this run<small>both colours are food</small></span>';
+          return;
+        }
+        if (pc === null || pc === undefined) pc = poisonAt(run, { t: f.t, poison: null });
+        if (pc >= 0) {
+          const n = run.P.flips.filter((t) => t <= f.t).length;
+          chip.className = "pchip on";
+          chip.innerHTML =
+            '<i class="sw" style="background:' + C.poison + '"></i><span>Colour ' + COLOUR[pc] + " is poisonous<small>" +
+            (n ? "switched " + n + " time" + (n > 1 ? "s" : "") + " so far" : "since tick " + fmtInt(run.P.start)) + "</small></span>";
+        } else {
+          chip.className = "pchip";
+          chip.innerHTML =
+            '<i class="sw" style="background:' + C.safe + '"></i><span>Warm-up: every plant is food<small>' +
+            (run.P.start !== null && run.P.start > f.t ? "poison starts at tick " + fmtInt(run.P.start) : "no poison yet") + "</small></span>";
+        }
+      }
+      function renderMapLegend(run) {
+        const plants = run && run.W && run.W.plants;
+        $("mapLegend").innerHTML =
+          '<span><i class="sw dot" style="background:' + C.rab + '"></i>rabbit</span>' +
+          '<span><i class="sw tri"></i>fox</span>' +
+          (plants
+            ? '<span><i class="sw" style="background:' + C.safe + '"></i>food plant</span>' +
+              (run.P && run.P.start !== null ? '<span><i class="sw" style="background:' + C.poison + '"></i>poisonous plant</span>' : "")
+            : '<span><i class="sw" style="background:' + hexA(C.safe, 0.5) + '"></i>plants (greener = more)</span>') +
+          '<span><i class="sw dot" style="background:' + C.lake + '"></i>lake</span>';
+        $("ribcap").textContent = run && run.P && run.P.start !== null
+          ? "Strip: which colour was poisonous (grey: warm-up, no poison). Lines: rabbits and foxes. Click to jump."
+          : "Lines: rabbits and foxes over the whole run. Click to jump.";
+      }
+
+      /* ---------- the timeline under the map ---------- */
+      const ribbon = $("ribbon");
+      function ribbonGeom(run) {
+        const S = run.S,
+          x0 = S[0].tick,
+          x1 = Math.max(S[S.length - 1].tick, x0 + 1),
+          w = ribbon.clientWidth,
+          pad = 8;
+        return { x0, x1, w, pad, X: (t) => pad + ((t - x0) / (x1 - x0)) * (w - 2 * pad), T: (x) => x0 + ((x - pad) / (w - 2 * pad)) * (x1 - x0) };
+      }
+      function drawRibbon(run) {
+        if (!ribbon.clientWidth || !run) return;
+        const { g, w, h } = fit(ribbon),
+          S = run.S,
+          G = ribbonGeom(run),
+          X = G.X;
+        let y = 0;
+        g.font = "600 11px " + SANS;
+        g.textBaseline = "middle";
+        g.textAlign = "center";
+        if (run.P && run.P.start !== null) {
+          const bh = 15;
+          run.P.EP.forEach((e, i) => {
+            const a = X(Math.max(e.t0, G.x0)),
+              b = X(Math.min(e.t1, G.x1));
+            if (b <= a) return;
+            /* alternate two violets so every switch shows; the letter says which colour it was */
+            g.fillStyle = e.c < 0 ? hexA(C.warmup, 0.55) : hexA(C.poison, i % 2 ? 0.62 : 0.92);
+            g.fillRect(a, 0, Math.max(1, b - a - (i < run.P.EP.length - 1 ? 1 : 0)), bh);
+            const lab = e.c < 0 ? (b - a > 70 ? "warm-up" : "") : b - a > 12 ? COLOUR[e.c] : "";
+            if (lab) {
+              g.fillStyle = e.c < 0 ? C.ink : "#fff";
+              g.fillText(lab, (a + b) / 2, bh / 2 + 0.5);
+            }
+          });
+          y = bh + 5;
+        }
+        const sp = (k, max, col) => {
+          g.strokeStyle = col;
+          g.lineWidth = 1.6;
+          g.beginPath();
+          let pen = false;
+          S.forEach((d) => {
+            const v = d[k];
+            if (!fin(v)) return void (pen = false);
+            const yy = h - 3 - (v / (max || 1)) * (h - y - 6);
+            pen ? g.lineTo(X(d.tick), yy) : g.moveTo(X(d.tick), yy);
+            pen = true;
+          });
+          g.stroke();
+        };
+        sp("rabbits", run.A.pr.rabbits, hexA(C.rab, 0.85));
+        sp("foxes", run.A.pf.foxes, hexA(C.fox, 0.85));
+        if (run.F.length) {
+          const x = Math.round(X(run.F[cur].t)) + 0.5;
+          g.strokeStyle = C.ink;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x, h);
+          g.stroke();
+          g.fillStyle = C.ink;
+          g.beginPath();
+          g.moveTo(x - 5, h);
+          g.lineTo(x + 5, h);
+          g.lineTo(x, h - 6);
+          g.closePath();
+          g.fill();
+        }
+      }
+      function ribbonTip(e) {
+        const run = runs[R];
+        if (!run) return;
+        const G = ribbonGeom(run),
+          t = Math.min(G.x1, Math.max(G.x0, G.T(e.clientX - ribbon.getBoundingClientRect().left))),
+          d = run.S[nearestIdx(run.S, t, (x) => x.tick)],
+          pc = poisonAt(run, { t, poison: null });
+        let html = '<div class="t">Tick ' + fmtInt(t) + "</div>";
+        if (run.P && run.P.start !== null)
+          html += "<div>" + (pc >= 0 ? "Colour " + COLOUR[pc] + " is poisonous" : "Warm-up: every plant is food") + "</div>";
+        html += '<div class="row"><i class="sw dot" style="background:' + C.rab + '"></i>rabbits<b>' + fmtInt(d.rabbits) + "</b></div>";
+        html += '<div class="row"><i class="sw" style="background:' + C.fox + '"></i>foxes<b>' + fmtInt(d.foxes) + "</b></div>";
+        if (run.F.length) html += '<div class="hint">Click or drag to move the replay</div>';
+        showTip(e, html);
+      }
+      function ribbonSeek(e) {
+        const run = runs[R];
+        if (!run || !run.F.length) return;
+        setPlaying(false);
+        seekTick(ribbonGeom(run).T(e.clientX - ribbon.getBoundingClientRect().left));
+      }
+      ribbon.addEventListener("pointerdown", (e) => {
+        ribbon.setPointerCapture(e.pointerId);
+        ribbonSeek(e);
+      });
+      ribbon.addEventListener("pointermove", (e) => {
+        if (e.buttons) ribbonSeek(e);
+        ribbonTip(e);
+      });
+      ribbon.addEventListener("pointerleave", () => (tip.hidden = true));
 
       /* ---------- views ---------- */
       function renderChips() {
@@ -1341,6 +1910,7 @@
         const run = runs[R];
         if (!run) return;
         renderChips();
+        renderMapLegend(run);
         $("findTitle").textContent = "What happened in " + run.name;
         $("find").innerHTML = findings(run)
           .map((u) => "<li>" + u + "</li>")
@@ -1357,6 +1927,24 @@
           series: [{ label: "rabbits", color: C.rab, pts: S.map((d) => [d.tick, d.rabbits]) }] });
         timeChart($("cF"), { label: "Foxes", x0, x1, y0: 0, y1: (run.A.pf.foxes || 1) * 1.1, bands: bF, seek,
           series: [{ label: "foxes", color: C.fox, pts: S.map((d) => [d.tick, d.foxes]) }] });
+        $("poisonBox").hidden = !run.share;
+        if (run.share) {
+          const mx = Math.max(...run.share.map((p) => p[1]).filter(fin)),
+            warm = run.P && run.P.start !== null && run.P.start > x0 ? [{ t0: x0, t1: run.P.start, color: C.warmup, text: "warm-up, no poison" }] : [];
+          timeChart($("cPo"), { x0, x1, y0: 0, y1: Math.min(100, Math.max(60, mx * 1.15)), fmt: fmtShare, seek,
+            bands: warm.concat(bR), vlines: run.P ? run.P.flips : [], vcolor: C.poison, refs: [{ v: 50, label: "50%: guessing" }],
+            series: [{ label: "poisonous meals", color: C.poison, none: "no poison", pts: run.share }],
+            extra: (t) => {
+              const pc = poisonAt(run, { t, poison: null });
+              return pc >= 0 ? "<div>Colour " + COLOUR[pc] + " is poisonous</div>" : "";
+            } });
+        }
+        $("deathBox").hidden = !run.A.deaths;
+        if (run.A.deaths) {
+          const L = CAUSES[dsp];
+          stackChart($("cD"), { x0, x1, seek, bins: deathBins(S, dsp, x0, x1), layers: L.map(([, words, col]) => ({ label: words, color: hexA(C[col], 0.85) })) });
+          $("deathLegend").innerHTML = L.map(([, words, col]) => '<span><i class="sw" style="background:' + C[col] + '"></i>' + words + "</span>").join("");
+        }
         timeChart($("cG"), { x0, x1, fmt: fmt2, bands: bR.concat(bF), seek,
           series: [
             { label: "rabbits", color: C.rab, pts: S.map((d) => [d.tick, d[rk]]) },
@@ -1368,11 +1956,12 @@
         const run = runs[R],
           mk = run.F.length ? run.F[cur].t : NaN;
         drawMap();
-        ["cR", "cF", "cG"].forEach((id) => {
+        drawRibbon(run);
+        ["cR", "cF", "cPo", "cD", "cG"].forEach((id) => {
           const cv = $(id);
           if (cv._o) {
             cv._o.marker = mk;
-            drawTime(cv);
+            cv._draw(cv);
           }
         });
         drawPhase(run);
@@ -1385,6 +1974,7 @@
         { k: "pr", label: "Rabbit peak", v: (r) => r.A.pr.rabbits, f: (r) => fmtInt(r.A.pr.rabbits) },
         { k: "mf", label: "Foxes (avg, 2nd half)", v: (r) => r.A.meanF, f: (r) => fmtInt(r.A.meanF) },
         { k: "pf", label: "Fox peak", v: (r) => r.A.pf.foxes, f: (r) => fmtInt(r.A.pf.foxes) },
+        { k: "po", label: "Poisonous meals (2nd half)", v: (r) => (fin(r.A.poison2) ? r.A.poison2 : Infinity), f: (r) => fmtShare(r.A.poison2) },
         { k: "dr", label: "Rabbit speed change", v: (r) => (r.A.dR ? r.A.dR.pct : NaN), f: (r) => fmtPct(r.A.dR ? r.A.dR.pct : NaN) },
         { k: "df", label: "Fox speed change", v: (r) => (r.A.dF ? r.A.dF.pct : NaN), f: (r) => fmtPct(r.A.dF ? r.A.dF.pct : NaN) },
         { k: "cy", label: "Cycles", v: (r) => r.A.cycles, f: (r) => String(r.A.cycles) },
@@ -1393,7 +1983,7 @@
       function renderCompare() {
         if (runs.length < 2)
           $("cmpLead").innerHTML =
-            "Only one world is loaded. Drop the files of several ranks (series_rank0.csv, series_rank1.csv, ...) to compare them here.";
+            "Only one world is loaded. Drop the files of several ranks (stats_rank0.csv, stats_rank1.csv, ...) to compare them here.";
         else {
           /* best story: both survive > came back > foxes lost > rabbits lost; then the longest coexistence, then cycles */
           const lv = (r) => (r.A.outcome.level === "good" ? 0 : r.A.outcome.level === "bad" ? 3 : r.A.outcome.icon === "↻" ? 1 : 2),
@@ -1412,17 +2002,18 @@
             "Each world is a separate MPI process with its own random seed, so the differences between them are pure chance. " +
             "<b>" + best.name + "</b> is the clearest one to present: " + why + ". Click a row to open a world.";
         }
-        const col = COLS.find((c) => c.k === sortKey) || COLS[0],
+        const cols = COLS.filter((c) => c.k !== "po" || runs.some((r) => fin(r.A.poison2))),
+          col = cols.find((c) => c.k === sortKey) || cols[0],
           order = runs.map((r, i) => i).sort((a, b) => {
             const va = col.v(runs[a]),
               vb = col.v(runs[b]);
             return (va < vb ? -1 : va > vb ? 1 : 0) * sortDir;
           });
-        $("cmpHead").innerHTML = COLS.map(
-          (c) => "<th" + (c.k === sortKey ? ' aria-sort="' + (sortDir > 0 ? "ascending" : "descending") + '"' : "") + '><button data-k="' + c.k + '">' + c.label + "</button></th>",
-        ).join("");
+        $("cmpHead").innerHTML = cols
+          .map((c) => "<th" + (c.k === col.k ? ' aria-sort="' + (sortDir > 0 ? "ascending" : "descending") + '"' : "") + '><button data-k="' + c.k + '">' + c.label + "</button></th>")
+          .join("");
         $("cmpBody").innerHTML = order
-          .map((i) => '<tr data-i="' + i + '" tabindex="0"' + (hl === i ? ' class="hl"' : "") + ">" + COLS.map((c) => "<td>" + c.f(runs[i], i) + "</td>").join("") + "</tr>")
+          .map((i) => '<tr data-i="' + i + '" tabindex="0"' + (hl === i ? ' class="hl"' : "") + ">" + cols.map((c) => "<td>" + c.f(runs[i], i) + "</td>").join("") + "</tr>")
           .join("");
         $("cmpLegend").innerHTML =
           "<span>Highlight</span>" +
@@ -1432,12 +2023,17 @@
       function drawCompareCharts() {
         const x0 = Math.min(...runs.map((r) => r.S[0].tick)),
           x1 = Math.max(...runs.map((r) => r.A.z.tick)),
-          ser = (k) =>
-            runs.map((r, i) => ({ label: r.name, color: runColor(i), width: hl === i ? 3 : 2, alpha: hl === null || hl === i ? 1 : 0.22, pts: r.S.map((d) => [d.tick, d[k]]) }));
+          style = (i) => ({ color: runColor(i), width: hl === i ? 3 : 2, alpha: hl === null || hl === i ? 1 : 0.22 }),
+          ser = (k) => runs.map((r, i) => Object.assign({ label: r.name, pts: r.S.map((d) => [d.tick, d[k]]) }, style(i)));
         timeChart($("k1"), { x0, x1, y0: 0, series: ser("rabbits") });
         timeChart($("k2"), { x0, x1, y0: 0, series: ser("foxes") });
         timeChart($("k3"), { x0, x1, fmt: fmt2, series: ser("r_speed") });
         timeChart($("k4"), { x0, x1, fmt: fmt2, series: ser("f_speed") });
+        const withShare = runs.some((r) => r.share);
+        $("k5box").hidden = !withShare;
+        if (withShare)
+          timeChart($("k5"), { x0, x1, y0: 0, y1: 100, fmt: fmtShare, refs: [{ v: 50, label: "50%: guessing" }],
+            series: runs.map((r, i) => Object.assign({ label: r.name, none: "no poison", pts: r.share || [] }, style(i))) });
       }
       function renderPerf() {
         const T = B.threads.filter((d) => fin(d.threads) && fin(d.speedup)),
@@ -1531,6 +2127,7 @@
       seg("who", (v) => ((who = v), drawMap()));
       seg("mode", (v) => ((mode = v), drawMap()));
       seg("gene", (v) => ((gene = v), renderRun()));
+      seg("dsp", (v) => ((dsp = v), renderRun()));
       const HASH = { run: "world", cmp: "compare", perf: "performance" };
       ["run", "cmp", "perf"].forEach(
         (t) =>
@@ -1646,15 +2243,13 @@
             B[b[1].toLowerCase()] = csv(text);
             return;
           }
+          if (/^brain/i.test(name)) return; /* learned-value logs are not shown here */
           const m = /rank(\d+)/i.exec(name),
             key = m ? +m[1] : name.replace(/\.(csv|txt)$/i, "").replace(/^(series|frames|stats)_?/i, ""),
             gr = (groups[key] = groups[key] || { key });
           if (/frames/i.test(name)) gr.f = text;
-          else if (/series/i.test(name) || !gr.s) {
-            if (/stats/i.test(name) && gr.series) return; /* prefer the recorder's series file */
-            gr.s = text;
-            gr.series = /series/i.test(name);
-          }
+          else if (/stats/i.test(name)) (gr.s = text), (gr.stats = true); /* stats has everything series has, plus poison, births and deaths */
+          else if (!gr.stats) gr.s = text;
         });
         Object.values(groups).forEach((gr) => {
           let old = runs.find((r) => r.key === gr.key && !isDemo);
@@ -1706,28 +2301,52 @@
         const mk = (seed, foxDeath) => {
           let r = 300,
             f = 30,
-            q = seed;
+            q = seed,
+            good = -1,
+            nextFlip = 5000,
+            since = 0;
           const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647),
-            lakes = [[28, 30], [72, 70], [70, 22]];
-          let s = "tick,rabbits,foxes,plants,r_speed,f_speed,r_sense,f_sense,r_energy,f_energy\n",
-            fr = "W 100 8 " + lakes.map((l) => l.join(" ")).join(" ") + "\n";
-          for (let t = 0; t <= 20000; t += 50) {
+            lakes = [[28, 30], [72, 70], [70, 22]],
+            plants = [];
+          while (plants.length < 1800) {
+            const x = 1 + rnd() * 98,
+              y = 1 + rnd() * 98;
+            if (lakes.every((l) => Math.hypot(x - l[0], y - l[1]) > 9.5)) plants.push(x.toFixed(1), y.toFixed(1));
+          }
+          let s = "tick,rabbits,foxes,plants,births_r,births_f,starve_r,thirst_r,age_r,eaten_r,starve_f,thirst_f,age_f," +
+              "r_speed,r_sense,f_speed,f_sense,r_energy,f_energy,good_plant,meals_good,meals_poison\n",
+            fr = "W 100 8 " + lakes.map((l) => l.join(" ")).join(" ") + "\nP " + plants.join(" ") + "\n";
+          for (let t = 50; t <= 20000; t += 50) {
             r += 0.05 * r * (1 - r / 1000) - 0.0009 * r * f;
             f += 0.00035 * r * f - 0.03 * f;
             r = Math.max(r, 3);
             f = foxDeath && t > 9000 && t < 13000 ? 0 : Math.max(f, foxDeath && t === 13000 ? 3 : 2);
+            if (t >= nextFlip) (good = good < 0 ? 0 : 1 - good), (since = 0), (nextFlip = t + 500 + rnd() * 1000);
+            since += 50;
             const rs = 0.5 + t / 50000 + rnd() * 0.01,
-              fs = f > 0 ? 0.7 + t / 80000 + rnd() * 0.01 : NaN;
-            s += [t, Math.round(r), Math.round(f), 2000, rs.toFixed(4), fin(fs) ? fs.toFixed(4) : "nan", 5 + t / 20000, f > 0 ? 7 : "nan", 50, 60].join(",") + "\n";
+              fs = f > 0 ? 0.7 + t / 80000 + rnd() * 0.01 : NaN,
+              meals = Math.round(r * 0.6),
+              mp = good < 0 ? 0 : Math.round(meals * (0.13 + 0.37 * Math.exp(-since / 250)) * (0.9 + 0.2 * rnd())),
+              dr = r * 0.02,
+              df = f * 0.01;
+            s += [t, Math.round(r), Math.round(f), 2000, Math.round(dr * 1.1), Math.round(df * 1.1), Math.round(dr * 0.35), Math.round(dr * 0.3),
+              Math.round(dr * 0.03), Math.round(dr * 0.32), Math.round(df * 0.45), Math.round(df * 0.5), Math.round(df * 0.05),
+              rs.toFixed(4), 5 + t / 20000, fin(fs) ? fs.toFixed(4) : "nan", f > 0 ? 7 : "nan", 50, 60, good, meals - mp, mp].join(",") + "\n";
             if (t % 500 === 0) {
               const pts = (n, c) =>
                 Array.from({ length: Math.round(n) }, () => {
                   const k = rnd() < 0.7 ? c[(rnd() * c.length) | 0] : null;
                   return (k ? [k[0] + (rnd() - 0.5) * 22, k[1] + (rnd() - 0.5) * 22] : [rnd() * 100, rnd() * 100]).map((v) => Math.min(99, Math.max(1, v)).toFixed(1)).join(",");
                 }).join(";");
-              let g = "";
+              let g = "",
+                bits = "";
               for (let i = 0; i < 576; i++) g += (3 + rnd() * 6) | 0;
-              fr += t + "|" + g + "|" + pts(r / 3, [[25, 60], [55, 45], [40, 80]]) + ";|" + pts(f / 2, [[40, 55], [65, 40]]) + ";\n";
+              for (let i = 0; i < plants.length / 2; i += 6) {
+                let v = 0;
+                for (let b = 0; b < 6; b++) v |= (rnd() < 0.72 ? 1 : 0) << b;
+                bits += String.fromCharCode(48 + v);
+              }
+              fr += t + "|" + g + "|" + pts(r / 3, [[25, 60], [55, 45], [40, 80]]) + ";|" + pts(f / 2, [[40, 55], [65, 40]]) + ";|" + (good < 0 ? -1 : 1 - good) + "|" + bits + "\n";
             }
           }
           return [s, fr];

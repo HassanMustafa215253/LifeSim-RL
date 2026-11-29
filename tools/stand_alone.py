@@ -2,9 +2,12 @@
 
 usage:
   python3 tools/stand_alone.py results ecosim_demo.html [bench_dir]
-      every world (rank) in the folder: series_rankN.csv (or stats_rankN.csv) + frames_rankN.txt
-  python3 tools/stand_alone.py results/series_rank0.csv results/frames_rank0.txt ecosim_demo.html [bench_dir]
+      every world (rank) in the folder: stats_rankN.csv (or series_rankN.csv) + frames_rankN.txt
+  python3 tools/stand_alone.py results/stats_rank0.csv results/frames_rank0.txt ecosim_demo.html [bench_dir]
       a single world
+
+stats_rankN.csv is preferred: it holds everything series_rankN.csv has, plus which plant colour is poisonous, the
+poisonous and nutritious meals, births and deaths by cause (the poison, learning and causes-of-death charts).
 
 bench_dir (default: the project's bench/ folder, if it exists) holds threads.csv / mpi.csv / hybrid.csv from
 tools/bench.sh; they fill the "Parallel performance" tab. Pass "none" to leave that tab out.
@@ -35,11 +38,11 @@ if len(args) in (2, 3) and os.path.isdir(args[0]):
             ranks.setdefault(int(m.group(2)), {})[m.group(1)] = p
     for k in sorted(ranks):
         r = ranks[k]
-        s = r.get("series") or r.get("stats")
+        s = r.get("stats") or r.get("series")
         if s:
             runs.append({"key": k, "s": read(s), "f": read(r["frames"]) if "frames" in r else ""})
     if not runs:
-        sys.exit(f"no series_rankN.csv / stats_rankN.csv files in {folder}/ (run the simulation with --record --out {folder})")
+        sys.exit(f"no stats_rankN.csv / series_rankN.csv files in {folder}/ (run the simulation with --record --out {folder})")
 elif len(args) in (3, 4) and not os.path.isdir(args[0]):
     series, frames, out = args[:3]
     bench = args[3] if len(args) == 4 else None

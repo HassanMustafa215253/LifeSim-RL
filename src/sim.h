@@ -12,7 +12,9 @@
 #define EAT_REACH_PREY  1.8f
 #define MATE_REACH     2.0f
 #define LAKE_EDGE      0.5f
-#define WATER_RATE     0.001f /* water lost per tick */
+#define WATER_RATE     0.0005f /* water lost per tick: a full drink lasts 2000 ticks. Was 0.001 (1000 ticks): lakes are
+                                * ~30 units apart and animals see 5-11, so finding one is luck, and thirst killed 30-40% of
+                                * rabbits and more foxes than hunger did. Real rabbits and foxes also get water from food. */
 #define DRINK_RATE     0.08f
 #define DEHYDRATION_COST 0.4f  /* extra energy loss per tick at zero water */
 #define GEST_LO        50.0f
@@ -271,7 +273,7 @@ void   world_unpack_migrants(World *w, const float *buf);
 
 /* ---------- brains / perception ---------- */
 typedef struct {
-    int   has_thr, has_food, has_mate, has_water, in_lake, has_scent;
+    int   has_thr, has_food, has_mate, has_water, in_lake;
     int   food_id, mate_id, food_kind;
     int   plant_id[2];                 /* nearest plant of each colour (-1 none) and its squared distance */
     float plant_d2[2];
