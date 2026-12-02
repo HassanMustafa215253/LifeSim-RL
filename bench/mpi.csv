@@ -1,0 +1,4 @@
+ranks,wall_s,updates_per_s,throughput_speedup,weak_efficiency
+1,54.820,2.7e+05,1.000,1.000
+2,69.530,4.29e+05,1.589,0.794
+4,87.570,6.82e+05,2.526,0.631
